@@ -15,5 +15,6 @@ Appli perso pour apprendre le chinois du quotidien (caractères simplifiés, pin
 - Site statique (HTML, CSS, JavaScript sans dépendance), hébergé sur GitHub Pages.
 - Pour vérifier le contenu après une modification de `data.js` : chaque mot doit exister dans `VOCAB`, et chaque mot doit avoir une phrase d'exemple n'utilisant que des mots déjà vus.
 - Progression enregistrée sur l'appareil (localStorage), avec export et import dans l'onglet Progrès.
-- `sw.js` met l'appli en cache pour l'utiliser hors connexion. **À chaque nouvelle version, changer `CACHE` dans `sw.js`** pour que les téléphones se mettent à jour.
+- Le code de l'appli est dans `v2/`. `sw.js` le met en cache pour l'utiliser hors connexion. **À chaque nouvelle version, changer le numéro `?v=` dans `index.html` et `sw.js`, et `CACHE` dans `sw.js`**, pour que les téléphones se mettent à jour.
+- `app.js` et `data.js` à la racine ne servent qu'à faire passer les anciennes pages en cache vers la nouvelle version.
 - La voix utilise la synthèse vocale de l'appareil (voix chinoise d'iOS).

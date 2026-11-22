@@ -1,7 +1,8 @@
 /* Service worker : garde l'appli disponible hors connexion.
    Change CACHE à chaque nouvelle version pour que les téléphones se mettent à jour. */
-const CACHE = 'xue-2.0.0';
-const FILES = ['./', 'index.html', 'styles.css', 'data.js', 'engine.js', 'app.js', 'manifest.webmanifest',
+const CACHE = 'xue-2.0.1';
+const V = '?v=2.0.1';
+const FILES = ['./', 'index.html', 'v2/styles.css' + V, 'v2/data.js' + V, 'v2/engine.js' + V, 'v2/app.js' + V, 'manifest.webmanifest',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
@@ -21,7 +22,7 @@ self.addEventListener('fetch', e => {
   }
   if (url.origin !== location.origin) return;
   // Fichiers de l'appli : réseau d'abord (pour les mises à jour), cache si hors connexion.
-  e.respondWith(fetch(req).then(res => {
+  e.respondWith(fetch(req, { cache: 'no-cache' }).then(res => {
     if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); }
     return res;
   }).catch(() => caches.match(req).then(hit => hit || caches.match('index.html'))));
