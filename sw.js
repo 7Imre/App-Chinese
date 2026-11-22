@@ -1,7 +1,7 @@
 /* Service worker : garde l'appli disponible hors connexion.
    Change CACHE à chaque nouvelle version pour que les téléphones se mettent à jour. */
-const CACHE = 'xue-1.0.1';
-const FILES = ['./', 'index.html', 'styles.css', 'data.js', 'app.js', 'manifest.webmanifest',
+const CACHE = 'xue-2.0.0';
+const FILES = ['./', 'index.html', 'styles.css', 'data.js', 'engine.js', 'app.js', 'manifest.webmanifest',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
