@@ -3,7 +3,7 @@
    Toute la progression est gardée sur l'appareil (localStorage), rien n'est envoyé ailleurs. */
 
 const KEY = 'xue-v1';
-const VERSION = '1.0.0';
+const VERSION = '1.0.1';
 const MIN = 60e3, HOUR = 36e5, DAY = 864e5;
 const LEVEL_XP = 300;
 const app = document.getElementById('app');
@@ -1008,8 +1008,9 @@ render(true);
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   navigator.serviceWorker.register('sw.js').catch(() => { /* hors ligne indisponible */ });
   let reloaded = false;
+  const hadController = !!navigator.serviceWorker.controller; // première visite : pas de rechargement
   navigator.serviceWorker.addEventListener('controllerchange', () => {
-    if (reloaded) return; reloaded = true;
+    if (reloaded || !hadController) return; reloaded = true;
     if (view === 'run' || view === 'listen') { window.__updateReady = true; return; }
     location.reload();
   });
