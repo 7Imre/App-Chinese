@@ -8,6 +8,7 @@ Appli perso pour apprendre le chinois du quotidien (caractères simplifiés, pin
 - Exercices façon Duolingo : sens du mot, choisir le mot, paires, phrase à trous, traduire avec étiquettes (FR→ZH, ZH→FR), écrire ce qu'on entend, tons.
 - Prononciation : lecture à voix haute avec reconnaissance vocale, courbe des tons au micro, enregistre-toi et compare.
 - Session du jour, mode libre sans limite, révision express, écoute mains libres.
+- Sur l'accueil, Evie 老师 (portrait illustré) donne un message de motivation adapté à la progression, en chinois avec pinyin et traduction.
 - Évaluations : test de positionnement, test de fin de situation (8/10 pour débloquer la suite), examen de palier (75 %), bilan de la semaine.
 - Répétition espacée, XP, niveaux, jours d'affilée, calendrier de régularité.
 

@@ -1,7 +1,7 @@
 /* Service worker : garde l'appli disponible hors connexion.
    Change CACHE à chaque nouvelle version pour que les téléphones se mettent à jour. */
-const CACHE = 'xue-2.0.1';
-const V = '?v=2.0.1';
+const CACHE = 'xue-2.1.0';
+const V = '?v=2.1.0';
 const FILES = ['./', 'index.html', 'v2/styles.css' + V, 'v2/data.js' + V, 'v2/engine.js' + V, 'v2/app.js' + V, 'manifest.webmanifest',
   'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 

@@ -366,3 +366,15 @@ h1, h2, h3 { text-wrap: balance; margin: 0; }
 .toggle input:checked + .sw::after { transform: translateX(20px); }
 .toggle input:focus-visible + .sw { outline: 3px solid var(--gold); outline-offset: 2px; }
 .tile[disabled] { opacity: .55; cursor: default; }
+
+/* ---------- Evie 老师, la professeure de l'accueil ---------- */
+.coach { position: relative; display: flex; align-items: flex-end; gap: 10px; }
+.coach .teacher { flex: 0 0 auto; border-radius: 999px; clip-path: circle(50%); outline: 3px solid rgba(245,185,61,.6); outline-offset: -3px; animation: bob 3.2s ease-in-out infinite; }
+.coach.talk .teacher { animation: talk .35s ease-in-out infinite alternate; }
+@keyframes bob { 50% { transform: translateY(-3px); } }
+@keyframes talk { to { transform: scale(1.04) rotate(-2deg); } }
+.coach-bubble { flex: 1; min-width: 0; background: #fff; color: var(--text); border: none; border-radius: 20px 20px 20px 6px; padding: 10px 12px; text-align: left; display: flex; flex-direction: column; gap: 4px; cursor: pointer; box-shadow: 0 8px 20px rgba(0,0,0,.22); font-family: inherit; }
+.coach-bubble .zh { justify-content: flex-start; }
+.coach-fr { font-size: 13px; line-height: 1.4; font-weight: 600; color: var(--text); }
+.coach-hint { display: flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 700; color: var(--jade); }
+.coach-hint svg { width: 14px; height: 14px; }

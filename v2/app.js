@@ -3,7 +3,7 @@
    Toute la progression est gardée sur l'appareil (localStorage). */
 
 const KEY = 'xue-v1';
-const VERSION = '2.0.1';
+const VERSION = '2.1.0';
 const MIN = 60e3, HOUR = 36e5, DAY = 864e5;
 const LEVEL_XP = 300;
 const app = document.getElementById('app');
@@ -586,6 +586,70 @@ function curveSVG(it) {
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Forme attendue des tons${it.analysis ? ' et courbe de ta voix' : ''}">${g}</svg>`;
 }
 
+/* ---------------- La professeure : Evie 老师 ---------------- */
+function teacherSVG(mood = 'normal', size = 84) {
+  const eyes = mood === 'happy'
+    ? '<path d="M38.5 48.5 q3.5 -3.6 7 0 M54.5 48.5 q3.5 -3.6 7 0" fill="none" stroke="#2A1E1A" stroke-width="1.8" stroke-linecap="round"/>'
+    : mood === 'sleepy'
+      ? '<path d="M38.8 48.6 q3.2 1.6 6.4 0 M54.8 48.6 q3.2 1.6 6.4 0" fill="none" stroke="#2A1E1A" stroke-width="1.7" stroke-linecap="round"/>'
+      : '<ellipse cx="42" cy="48" rx="2.7" ry="2.3" fill="#2A1E1A"/><ellipse cx="58" cy="48" rx="2.7" ry="2.3" fill="#2A1E1A"/><circle cx="42.9" cy="47.2" r=".8" fill="#fff"/><circle cx="58.9" cy="47.2" r=".8" fill="#fff"/><path d="M38.8 46.6 l-1.4 -1 M61.2 46.6 l1.4 -1" stroke="#2A1E1A" stroke-width="1" stroke-linecap="round"/>';
+  const mouth = mood === 'happy'
+    ? '<path d="M44.5 57.5 q5.5 6.5 11 0 z" fill="#C9606A"/>'
+    : mood === 'sleepy'
+      ? '<ellipse cx="50" cy="59" rx="2" ry="1.4" fill="#C9606A"/>'
+      : '<path d="M45.5 58 q4.5 3.6 9 0" fill="none" stroke="#C9606A" stroke-width="2" stroke-linecap="round"/>';
+  return `<svg class="teacher ${mood}" width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">
+    <circle cx="50" cy="50" r="50" fill="#F7E6EE"/>
+    <path d="M23 40 C21 22 35 11 50 11 C65 11 79 22 77 40 C79 54 84 64 80 75 C78 81 73 83 69 81 L31 81 C27 83 22 81 20 75 C16 64 21 54 23 40 Z" fill="#3B2A22"/>
+    <path d="M24 70 c-3 4 0 9 4 9 M76 70 c3 4 0 9 -4 9 M21 58 c-3 5 1 8 -1 12 M79 58 c3 5 -1 8 1 12" fill="none" stroke="#4A352B" stroke-width="2.4" stroke-linecap="round"/>
+    <path d="M18 100 C18 87 29 81 40 80 L60 80 C71 81 82 87 82 100 Z" fill="#EFE6D6"/>
+    <rect x="44" y="64" width="12" height="11" rx="3" fill="#EBC4AE"/>
+    <path d="M39 71 h22 v9 c0 4 -22 4 -22 0 Z" fill="#F4ECDF"/>
+    <path d="M40 74.5 h20 M40 77.5 h20" stroke="#DCCFB9" stroke-width="1.1" stroke-linecap="round"/>
+    <ellipse cx="50" cy="47" rx="18" ry="21" fill="#F6DCCB"/>
+    <ellipse cx="38.5" cy="55" rx="3.6" ry="2.1" fill="#F2A7A7" fill-opacity=".55"/><ellipse cx="61.5" cy="55" rx="3.6" ry="2.1" fill="#F2A7A7" fill-opacity=".55"/>
+    <path d="M37.5 42.6 q4.5 -2.4 9 -.2 M53.5 42.4 q4.5 -2.2 9 .2" fill="none" stroke="#5A3E33" stroke-width="1.5" stroke-linecap="round"/>
+    ${eyes}
+    <path d="M50.4 50.5 q-1.6 3.8 .9 4.6" fill="none" stroke="#D9A58E" stroke-width="1.2" stroke-linecap="round"/>
+    ${mouth}
+    <path d="M31 41 C30 24 40 17 50 17 C60 17 70 24 69 41 C66 31 58 27 51.2 26 L50 22.5 L48.8 26 C42 27 34 31 31 41 Z" fill="#3B2A22"/>
+    <path d="M33.5 33 C27 43 30.5 55 26.5 66 C31 61.5 33.5 55 34.5 47.5 C35.2 42 36.5 37.5 39 33.5 Z" fill="#3B2A22"/>
+    <path d="M66.5 33 C73 43 69.5 55 73.5 66 C69 61.5 66.5 55 65.5 47.5 C64.8 42 63.5 37.5 61 33.5 Z" fill="#3B2A22"/>
+    <path d="M30 46 c-3 5 1.5 8 -1 13 M70 46 c3 5 -1.5 8 1 13" fill="none" stroke="#4A352B" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M44 20.5 q-6 2.5 -9.5 8 M56 20.5 q6 2.5 9.5 8" fill="none" stroke="#5A4034" stroke-width="1" stroke-linecap="round" opacity=".7"/>
+  </svg>`;
+}
+/* Ce que dit le professeur, selon où tu en es. Le premier message applicable passe en premier. */
+function coachLines() {
+  const t = today(), h = new Date().getHours(), st = streak(), due = dueWords().length;
+  const nl = learnedWords().length, cur0 = currentSit();
+  const activeDays = Object.keys(S.days).filter(k => k !== dk() && (S.days[k].s || S.days[k].a)).sort();
+  const last = activeDays[activeDays.length - 1];
+  const daysAway = last ? Math.round((startOfDay() - new Date(last + 'T00:00:00').getTime()) / DAY) : 0;
+  const L = [];
+  const add = (zh, fr, mood = 'normal') => L.push({ zh, fr, mood });
+  if (!nl && !t.a) add('你好 ！ 我 是 Evie 老师 。', `Bonjour ${S.name || ''} ! C'est Evie, ta prof de chinois. On commence ta première leçon ?`, 'happy');
+  if (daysAway >= 2 && !t.s) add('好久不见|hǎo_jiǔ_bú_jiàn ！', `Ça fait ${daysAway} jours ! Une petite session pour reprendre le rythme ?`);
+  if (t.s >= 1 && [3, 7, 14, 21, 30, 50, 100].includes(st)) add('你 很 棒|bàng ！', `${st} jours d'affilée, tu es génial !`, 'happy');
+  if (t.s >= 1) add('太 好 了 ！', `Objectif du jour atteint, bravo ! Si tu as encore un peu d'énergie, enchaîne.`, 'happy');
+  if (cur0 && testReady(cur0)) add('加油|jiā_yóu ！', `Tu es prêt pour le test de « ${cur0.nom} ». Je crois en toi !`, 'happy');
+  if (!t.s && st > 0 && h >= 18) add('别|bié 忘|wàng 了 ！', `N'oublie pas ta session : ta série de ${st} jour${st > 1 ? 's' : ''} est en jeu.`);
+  if (due >= 5) add('我们 复习|fù_xí 吧 。', `Révisons : ${due} mots t'attendent avant de les oublier.`);
+  if (h >= 23 || h < 5) add('很 晚|wǎn 了 ， 早点|zǎo_diǎn 睡|shuì 吧 。', "Il est tard. Une petite révision, puis au lit : le sommeil aide à retenir !", 'sleepy');
+  else if (h < 11) add('早上 好 ！', "Bonjour ! Une session le matin, et c'est fait pour la journée.");
+  else if (h >= 18) add('晚上 好 ！', 'Bonsoir ! Quelques minutes de chinois avant de te détendre ?');
+  add('每天|měi_tiān 一点点|yì_diǎn_diǎn 。', "Un petit peu chaque jour : c'est ça, le secret.");
+  add('慢慢|màn_màn 来|lái 。', 'Doucement, pas à pas. Tu progresses à chaque session.');
+  if (nl >= 10) add('你 的 中文 很 好 ！', `Tu connais déjà ${nl} mots. Continue comme ça !`, 'happy');
+  add('学习 中文 很 有意思|yǒu_yì_si ！', 'Apprendre le chinois, c\'est passionnant !');
+  return L;
+}
+let coachIdx = 0, coachHeard = false;
+function coachHTML() {
+  const lines = coachLines(), c = lines[coachIdx % lines.length];
+  return `<div class="coach">${teacherSVG(c.mood)}<button type="button" class="coach-bubble" data-act="coach" aria-label="Écouter Evie, puis voir un autre message">${sentHTML(lineOf(c.zh, c.fr), 'sm', 'left')}<span class="coach-fr">${esc(c.fr)}</span><span class="coach-hint">${I.speakerSm}Evie 老师 · touche pour écouter</span></button></div>`;
+}
+
 /* ---------------- Déroulé d'une session ---------------- */
 let R = null, view = 'home', curSid = null, L = null;
 const cur = () => R && R.queue[R.i];
@@ -783,10 +847,10 @@ function vHome() {
     <span class="wm" aria-hidden="true">学</span>
     <svg class="rings" aria-hidden="true" width="180" height="180" viewBox="0 0 180 180"><circle cx="90" cy="90" r="80" fill="none" stroke="#19B394" stroke-opacity=".25" stroke-width="2"/><circle cx="90" cy="90" r="56" fill="none" stroke="#F5B93D" stroke-opacity=".2" stroke-width="2"/></svg>
     <div class="row" style="position:relative;gap:12px">
-      <span class="seal" aria-hidden="true">学</span>
       <div class="hello"><small lang="zh-Hans">你好，${esc(S.name || '')}</small><b>${done ? 'Objectif atteint !' : 'Prêt pour la suite ?'}</b></div>
       <span class="chip-gold" title="Jours d'affilée">${I.flame}<span>${st} j</span></span>
     </div>
+    ${coachHTML()}
     <div class="level">
       <div class="ring">${ringSVG(p)}<span>${p}%</span></div>
       <div class="level-info"><b>Palier 1 · Survie</b><small class="tnum">${mast} / ${tot} mots maîtrisés · ${nl} vus</small><span class="pill-glass">${I.star}Niveau ${level()} · ${fmt(S.xp)} XP</span></div>
@@ -1343,6 +1407,15 @@ const ACT = {
     confirmModal('Restaurer cette sauvegarde ?', 'Ta progression actuelle sera remplacée par celle de la sauvegarde.', 'Restaurer', () => { const m = migrate(data); S = Object.assign(fresh(), m, { settings: Object.assign(fresh().settings, m.settings || {}) }); save(); TTS.load(); toast('Sauvegarde restaurée.'); go('home'); });
   },
   reset: () => confirmModal('Tout réinitialiser ?', 'Toute ta progression sera effacée de ce téléphone. Copie ta sauvegarde avant si tu veux pouvoir revenir en arrière.', 'Tout effacer', () => { S = fresh(); save(); R = null; go('welcome'); }, true),
+  coach: () => {
+    const lines = coachLines();
+    if (coachHeard) coachIdx = (coachIdx + 1) % lines.length;
+    coachHeard = true;
+    const c = lines[coachIdx % lines.length];
+    const box = document.querySelector('.coach'); if (box) box.outerHTML = coachHTML();
+    const el = document.querySelector('.coach'); if (el) el.classList.add('talk');
+    say(lineOf(c.zh, c.fr).zh).then(() => { const e2 = document.querySelector('.coach'); if (e2) e2.classList.remove('talk'); });
+  },
   'modal-ok': () => { const f = modalOk; closeModal(); if (f) f(); },
   'modal-cancel': () => closeModal()
 };
