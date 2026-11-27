@@ -3,7 +3,7 @@
    Toute la progression est gardée sur l'appareil (localStorage). */
 
 const KEY = 'xue-v1';
-const VERSION = '2.2.0';
+const VERSION = '2.2.1';
 const MIN = 60e3, HOUR = 36e5, DAY = 864e5;
 const LEVEL_XP = 300;
 const app = document.getElementById('app');
@@ -413,9 +413,17 @@ function placementQueue() {
 }
 
 /* ---------------- Prononciation ---------------- */
+/* Sur iPhone, la reconnaissance vocale n'existe que dans Safari : dans l'app installée sur l'écran
+   d'accueil, elle est annoncée mais ne marche pas (et peut faire planter la page). On passe alors
+   en « Enregistre-toi et compare ». Si un plantage survient malgré tout, on la désactive. */
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const STANDALONE = navigator.standalone === true || (window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+const SR_FLAG = 'xue-sr-pending';
 const PRON = {
-  SR: window.SpeechRecognition || window.webkitSpeechRecognition || null,
+  SR_RAW: window.SpeechRecognition || window.webkitSpeechRecognition || null,
+  get SR() { return (IOS && STANDALONE) || (S.settings && S.settings.srBroken) ? null : this.SR_RAW; },
   mic: !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia),
+  recOK: typeof window.MediaRecorder !== 'undefined',
   enabled() { return S.settings.speak && Date.now() > (S.settings.micOffUntil || 0) && !!(this.SR || this.mic); }
 };
 const ZH_DIGITS = '零一二三四五六七八九';
@@ -434,25 +442,53 @@ function matchChars(target, heard) { // plus longue sous-suite commune : quels c
   while (i < n && j < m) { if (a[i] === b[j]) { ok[i] = true; i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++; }
   return ok;
 }
+function srFallback(it, note) {
+  it.mode = 'rec'; it.state = 'idle'; it.sr = null;
+  if (note) it.note = note;
+  if (view === 'run' && cur() === it) render();
+}
 function srStart() {
   const it = cur(); if (!it || it.t !== 'speak') return;
-  if (!PRON.SR) { it.mode = 'rec'; render(); return; }
+  if (!PRON.SR) { srFallback(it); return; }
   TTS.stop();
   let rec;
-  try { rec = new PRON.SR(); } catch (e) { it.mode = 'rec'; render(); return; }
-  rec.lang = 'zh-CN'; rec.interimResults = false; rec.maxAlternatives = 5; rec.continuous = false;
-  let got = false;
-  rec.onresult = e => { got = true; const alts = [...e.results[0]].map(a => a.transcript); speechResult(it, alts); };
+  try { rec = new PRON.SR(); } catch (e) { srFallback(it); return; }
+  try { rec.lang = 'zh-CN'; rec.interimResults = false; rec.maxAlternatives = 5; rec.continuous = false; } catch (e) { /* ignoré */ }
+  let got = false, ended = false, watchdog = null;
+  const done = () => { ended = true; clearTimeout(watchdog); try { localStorage.removeItem(SR_FLAG); } catch (e) { /* ignoré */ } };
+  rec.onresult = e => {
+    if (got) return; got = true; done();
+    try {
+      const r = e.results && e.results[0], alts = [];
+      if (r) for (let i = 0; i < r.length; i++) { const a = r[i] || (r.item && r.item(i)); if (a && a.transcript) alts.push(a.transcript); }
+      if (!alts.length) { it.state = 'idle'; it.note = "Je n'ai rien compris. Réessaie en parlant près du micro."; if (view === 'run') render(); return; }
+      speechResult(it, alts);
+    } catch (err) { srFallback(it, "La reconnaissance vocale a eu un souci : enregistre-toi et compare avec le modèle."); }
+  };
   rec.onerror = e => {
-    if (['not-allowed', 'service-not-allowed', 'audio-capture', 'network', 'language-not-supported'].includes(e.error)) {
-      it.mode = 'rec';
-      it.note = e.error === 'network' ? "La reconnaissance vocale a besoin d'Internet. En attendant, enregistre-toi et compare." : e.error === 'not-allowed' ? "Le micro est refusé. Autorise-le dans les réglages de Safari, ou enregistre-toi plus tard." : "La reconnaissance vocale n'est pas disponible ici : enregistre-toi et compare avec le modèle.";
-    } else if (e.error === 'no-speech') it.note = "Je n'ai rien entendu. Réessaie en parlant près du micro.";
+    done();
+    const er = e && e.error;
+    if (['not-allowed', 'service-not-allowed', 'audio-capture', 'network', 'language-not-supported'].includes(er)) {
+      srFallback(it, er === 'network' ? "La reconnaissance vocale a besoin d'Internet. En attendant, enregistre-toi et compare." : er === 'not-allowed' ? "Le micro est refusé. Autorise-le dans les réglages de l'iPhone, ou enregistre-toi plus tard." : "La reconnaissance vocale n'est pas disponible ici : enregistre-toi et compare avec le modèle.");
+      return;
+    }
+    if (er === 'no-speech') it.note = "Je n'ai rien entendu. Réessaie en parlant près du micro.";
     it.state = 'idle'; if (view === 'run') render();
   };
-  rec.onend = () => { if (!got && it.state === 'listening') { it.state = 'idle'; if (view === 'run') render(); } };
+  rec.onend = () => { done(); if (!got && it.state === 'listening') { it.state = 'idle'; if (view === 'run') render(); } };
   it.state = 'listening'; it.note = ''; it.sr = rec; render();
-  try { rec.start(); } catch (e) { it.mode = 'rec'; it.state = 'idle'; render(); }
+  // Laisse la synthèse vocale libérer le micro avant d'écouter (sinon iOS peut bloquer l'audio).
+  setTimeout(() => {
+    if (cur() !== it || it.state !== 'listening') return;
+    try { localStorage.setItem(SR_FLAG, String(Date.now())); } catch (e) { /* ignoré */ }
+    try { rec.start(); } catch (e) { done(); srFallback(it); return; }
+    // Si rien ne revient au bout de 12 s, on arrête et on passe à l'enregistrement.
+    watchdog = setTimeout(() => {
+      if (ended || got) return;
+      try { rec.abort(); } catch (e) { /* ignoré */ }
+      done(); srFallback(it, "La reconnaissance vocale ne répond pas : enregistre-toi et compare avec le modèle.");
+    }, 12000);
+  }, 250);
 }
 function srStop() { const it = cur(); if (it && it.sr) try { it.sr.stop(); } catch (e) { /* ignoré */ } }
 function speechResult(it, alts) {
@@ -479,6 +515,7 @@ function speakResultHTML(it) {
 const REC = { stream: null, mr: null, chunks: [], url: null, timer: null };
 async function recStart() {
   const it = cur(); TTS.stop();
+  if (!PRON.mic || !PRON.recOK) { it.note = "Cet appareil ne permet pas d'enregistrer ta voix ici. Écoute le modèle et répète à voix haute."; it.state = 'recorded-none'; render(); return; }
   try {
     REC.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     REC.chunks = [];
@@ -492,7 +529,10 @@ async function recStart() {
     };
     REC.mr.start(); it.state = 'recording'; render();
     clearTimeout(REC.timer); REC.timer = setTimeout(recStop, 6000);
-  } catch (e) { it.note = "Impossible d'utiliser le micro. Vérifie l'autorisation dans les réglages de Safari."; it.state = 'idle'; render(); }
+  } catch (e) {
+    try { if (REC.stream) REC.stream.getTracks().forEach(t => t.stop()); } catch (e2) { /* ignoré */ }
+    it.note = "Impossible d'utiliser le micro. Vérifie l'autorisation dans les réglages de l'iPhone."; it.state = 'idle'; render();
+  }
 }
 function recStop() { clearTimeout(REC.timer); try { if (REC.mr && REC.mr.state === 'recording') REC.mr.stop(); } catch (e) { /* ignoré */ } }
 function recPlay() { if (!REC.url) return; try { const a = new Audio(REC.url); a.play().catch(() => {}); } catch (e) { /* ignoré */ } }
@@ -1057,7 +1097,7 @@ function exSpeak(it) {
   const skip = R.kind !== 'speak' ? `<button type="button" class="link" style="align-self:center;color:var(--muted)" data-act="mic-off">Je ne peux pas parler maintenant</button>` : `<button type="button" class="link" style="align-self:center;color:var(--muted)" data-act="next">Passer</button>`;
   if (it.mode === 'rec') {
     return `<section class="ex-card">${sentHTML(st, null, '', true)}<span style="font-size:14px;color:var(--muted);font-weight:600">${esc(st.f)}</span>${playBtns('say-sent', `data-id="${st.id}"`, false)}</section>
-      <section class="body">${it.note ? `<p class="note" style="margin:0;text-align:center">${esc(it.note)}</p>` : ''}
+      <section class="body">${it.note ? `<p class="note" style="margin:0;text-align:center">${esc(it.note)}</p>` : IOS && STANDALONE && PRON.SR_RAW ? `<p class="note" style="margin:0;text-align:center">Dans l'app installée, l'iPhone ne permet pas la correction automatique : enregistre-toi et compare avec le modèle.</p>` : ''}
       <div class="rec-steps"><div class="step"><b>1</b> Écoute le modèle</div><div class="step"><b>2</b> Enregistre-toi</div><div class="step"><b>3</b> Compare</div></div>
       <div class="row" style="justify-content:center;gap:16px">${it.state === 'recording'
         ? `<button type="button" class="mic rec" data-act="rec-stop" aria-label="Arrêter l'enregistrement">${I.stop}</button>`
@@ -1065,7 +1105,7 @@ function exSpeak(it) {
       <p class="note" style="margin:0;text-align:center">${it.state === 'recording' ? "J'enregistre… touche pour arrêter." : it.state === 'recorded' ? 'Réécoute-toi, puis le modèle, et juge toi-même.' : 'Touche le micro et lis la phrase.'}</p>
       ${it.state === 'recorded' ? `<div class="row" style="justify-content:center;gap:10px"><button type="button" class="btn btn-ghost btn-sm" data-act="rec-play">${I.play}Ma voix</button><button type="button" class="btn btn-ghost btn-sm" data-act="say-sent" data-id="${st.id}">${I.speakerSm}Le modèle</button></div>` : ''}
       </section>
-      <div class="foot">${it.state === 'recorded' ? `<span style="font-size:14px;font-weight:800;text-align:center">C'était proche du modèle ?</span><div class="row" style="gap:10px"><button type="button" class="btn btn-ghost grow" data-act="rec-judge" data-v="0">Pas encore</button><button type="button" class="btn btn-primary grow" data-act="rec-judge" data-v="1">Oui</button></div>` : ''}${skip}</div>`;
+      <div class="foot">${it.state === 'recorded' || it.state === 'recorded-none' ? `<span style="font-size:14px;font-weight:800;text-align:center">C'était proche du modèle ?</span><div class="row" style="gap:10px"><button type="button" class="btn btn-ghost grow" data-act="rec-judge" data-v="0">Pas encore</button><button type="button" class="btn btn-primary grow" data-act="rec-judge" data-v="1">Oui</button></div>` : ''}${skip}</div>`;
   }
   return `<section class="ex-card">${sentHTML(st, null, '', true)}<span style="font-size:14px;color:var(--muted);font-weight:600">${esc(st.f)}</span>${playBtns('say-sent', `data-id="${st.id}"`, false)}</section>
     <section class="body" style="align-items:center">${it.note ? `<p class="note" style="margin:0;text-align:center">${esc(it.note)}</p>` : ''}
@@ -1762,7 +1802,7 @@ document.addEventListener('change', e => {
   if (k === 'name') S.name = el.value.trim().slice(0, 30);
   if (k === 'voice') { S.settings.voice = el.value; TTS.load(); say('你好！'); }
   if (k === 'rate') { S.settings.rate = +el.value; say('谢谢！'); }
-  if (k === 'speak') { S.settings.speak = el.checked; if (el.checked) S.settings.micOffUntil = 0; }
+  if (k === 'speak') { S.settings.speak = el.checked; if (el.checked) { S.settings.micOffUntil = 0; S.settings.srBroken = false; } }
   if (k === 'sounds') { S.settings.sounds = el.checked; if (el.checked) SFX.play('ok'); }
   save();
 });
@@ -1777,6 +1817,24 @@ document.addEventListener('input', e => {
 });
 
 /* ---------------- Démarrage ---------------- */
+// Filet de sécurité : une erreur imprévue ne doit pas bloquer l'écran.
+let errCount = 0;
+function onCrash() {
+  if (++errCount > 3) return;
+  try { stopMics(); } catch (e) { /* ignoré */ }
+  try {
+    if (view === 'run' && R) { toast('Petit souci sur cet exercice, on passe au suivant.'); nextItem(); }
+    else render();
+  } catch (e) { try { view = 'home'; render(true); } catch (e2) { /* ignoré */ } }
+  setTimeout(() => { errCount = 0; }, 4000);
+}
+window.addEventListener('error', onCrash);
+window.addEventListener('unhandledrejection', onCrash);
+// Si la page a planté pendant la reconnaissance vocale, on ne la relance plus sur cet appareil.
+try {
+  const t = +localStorage.getItem(SR_FLAG);
+  if (t) { localStorage.removeItem(SR_FLAG); if (Date.now() - t < 10 * 60 * 1000) { S.settings.srBroken = true; setTimeout(() => toast("La reconnaissance vocale a planté : la prononciation passe en mode « enregistre-toi et compare »."), 600); } }
+} catch (e) { /* ignoré */ }
 checkBadges(); save();
 view = S.onboard ? 'home' : 'welcome';
 render(true);
