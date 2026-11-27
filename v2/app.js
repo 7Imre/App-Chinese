@@ -3,7 +3,7 @@
    Toute la progression est gardée sur l'appareil (localStorage). */
 
 const KEY = 'xue-v1';
-const VERSION = '2.1.0';
+const VERSION = '2.2.0';
 const MIN = 60e3, HOUR = 36e5, DAY = 864e5;
 const LEVEL_XP = 300;
 const app = document.getElementById('app');
@@ -43,6 +43,10 @@ const I = {
   chart: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
   infinity: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.2 8.2a5 5 0 1 1 0 7.6L12 12l-6.2 3.8a5 5 0 1 1 0-7.6L12 12z"/></svg>',
   loop: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg>',
+  book: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5M8 7h7M8 11h5"/></svg>',
+  starOn: '<svg width="20" height="20" viewBox="0 0 24 24" fill="#F5B93D" stroke="#D18A00" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l2.8 6 6.6.7-5 4.5 1.4 6.5L12 17.2l-5.8 3.3 1.4-6.5-5-4.5 6.6-.7z"/></svg>',
+  starOff: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9AA3B5" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l2.8 6 6.6.7-5 4.5 1.4 6.5L12 17.2l-5.8 3.3 1.4-6.5-5-4.5 6.6-.7z"/></svg>',
+  cal: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
   next: '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5v14l10-7z"/><rect x="16" y="5" width="3" height="14" rx="1"/></svg>'
 };
 
@@ -61,16 +65,21 @@ function tkHTML(c) {
   if (c.blank) return `<span class="tk blank"><span class="py">&nbsp;</span><span class="hz">${c.fill ? esc(c.fill) : '&nbsp;'}</span></span>`;
   return `<span class="tk${c.lat ? ' lat' : ''}${c.cls ? ' ' + c.cls : ''}"><span class="py t${c.lat ? 5 : toneOf(c.py)}">${c.py ? esc(c.py) : '&nbsp;'}</span><span class="hz">${esc(c.hz)}</span></span>`;
 }
-function charsHTML(chars, size = 'lg', cls = '') {
+function charsHTML(chars, size = 'lg', cls = '', peek = false) {
   // un mot ne se coupe jamais en fin de ligne, et la ponctuation reste collée au mot qui la précède
   const groups = [];
   chars.forEach(c => {
     const last = groups[groups.length - 1];
     if (last && (c.punct || (c.g !== undefined && last[0].g === c.g && !last[last.length - 1].punct))) last.push(c); else groups.push([c]);
   });
-  return `<div class="zh zh-${size} ${cls}" lang="zh-Hans">${groups.map(g => g.length > 1 ? `<span class="grp">${g.map(tkHTML).join('')}</span>` : tkHTML(g[0])).join('')}</div>`;
+  const canPeek = peek && !(typeof isTest === 'function' && isTest());
+  return `<div class="zh zh-${size} ${cls}" lang="zh-Hans">${groups.map(g => {
+    const inner = g.map(tkHTML).join(''), w = g[0].w;
+    if (canPeek && w && (WORDS[w] || NUM.DICT[w])) return `<span class="grp pk" data-act="peek" data-w="${esc(w)}" role="button" tabindex="0" aria-label="Voir le sens de ${esc(g.filter(c => !c.punct).map(c => c.hz).join(''))}">${inner}</span>`;
+    return g.length > 1 ? `<span class="grp">${inner}</span>` : inner;
+  }).join('')}</div>`;
 }
-const sentHTML = (st, size, cls) => charsHTML(charsOf(st.toks), size || sizeFor(st), cls);
+const sentHTML = (st, size, cls, peek) => charsHTML(charsOf(st.toks), size || sizeFor(st), cls, peek);
 const wordChars = w => [...w.z].map((c, i) => ({ hz: c, py: w.sy[i] }));
 const wordHTML = (w, size = 'xl', cls = '') => charsHTML(wordChars(w), size, cls);
 function sizeFor(st) { const n = charsOf(st.toks).filter(c => !c.punct).length; return n <= 6 ? 'xl' : n <= 9 ? 'lg' : 'md'; }
@@ -84,7 +93,7 @@ const frTokens = f => f.replace(/[«»"()]/g, ' ').split(/\s+/).map(t => t.repla
 
 /* ---------------- État ---------------- */
 function fresh() {
-  return { v: 2, name: 'Axel', created: dk(), onboard: false, placement: null, cards: {}, sits: {}, exam: null, xp: 0, days: {}, settings: { rate: 0.85, voice: '', frVoice: '', sounds: true, speak: true, micOffUntil: 0 } };
+  return { v: 2, name: 'Axel', created: dk(), onboard: false, placement: null, cards: {}, sits: {}, exam: null, xp: 0, days: {}, settings: { rate: 0.85, voice: '', frVoice: '', sounds: true, speak: true, micOffUntil: 0 }, favs: [], badges: {}, stories: {}, num: { best: {} }, stats: { spoken: 0, perfect: 0, bestCombo: 0 } };
 }
 function migrate(s) {
   if (s.v === 1) { // version 1 : on apprenait des phrases → on reprend leurs mots
@@ -330,6 +339,7 @@ function dailyQueue(opts = {}) {
   const passedSits = SITUATIONS.filter(passed);
   const ds = cur && sitCounts(cur).learned >= Math.ceil(sitCounts(cur).total / 2) ? cur : pick(passedSits);
   if (ds) q.push(dialogItem(ds.id));
+  if ((S.num.best || {}).n1 !== undefined) push(q, numReviewItem());
   if (q.filter(x => x.t !== 'lesson').length < 6) learnedWords().length && shuffle(learnedWords()).slice(0, 6 - q.length).forEach(w => push(q, wordItem(w)));
   return q;
 }
@@ -452,6 +462,7 @@ function speechResult(it, alts) {
   alts.forEach(a => { const ok = matchChars(target, normZh(a)); const sc = ok.filter(Boolean).length / Math.max(1, target.length); if (!best || sc > best.score) best = { score: sc, ok, heard: a }; });
   it.state = 'done'; it.result = best;
   const good = best.score >= 0.7;
+  if (good) S.stats.spoken = (S.stats.spoken || 0) + 1;
   if (!it.recorded) { it.recorded = true; record(it, good); }
   render();
   SFX.play(good ? 'ok' : 'ko');
@@ -654,7 +665,7 @@ function coachHTML() {
 let R = null, view = 'home', curSid = null, L = null;
 const cur = () => R && R.queue[R.i];
 const RUN_LABEL = { daily: 'Session du jour', again: 'Session', free: 'Mode libre', express: 'Révision express', lesson: 'Nouvelle leçon', practice: 'Entraînement', dialogue: 'Dialogue', speak: 'Prononciation', test: 'Test de fin de situation', exam: 'Examen du palier 1', placement: 'Test de positionnement' };
-const LEARNING_KINDS = ['daily', 'again', 'free', 'express', 'lesson', 'practice', 'dialogue', 'speak'];
+const LEARNING_KINDS = ['daily', 'again', 'free', 'express', 'lesson', 'practice', 'dialogue', 'speak', 'num'];
 const isTest = () => R && ['test', 'exam', 'placement'].includes(R.kind);
 
 function startRun(kind, opts = {}) {
@@ -669,6 +680,7 @@ function startRun(kind, opts = {}) {
   else if (kind === 'test') R.queue = testQueue(opts.sid);
   else if (kind === 'exam') R.queue = examQueue();
   else if (kind === 'placement') R.queue = placementQueue();
+  else if (kind === 'num') R.queue = numQueue(opts.sid);
   else if (kind === 'free') ensureFree();
   R.queue = R.queue.filter(Boolean);
   if (!R.queue.length) { R = null; toast("Rien à faire ici pour l'instant."); go('home'); return; }
@@ -730,6 +742,7 @@ function autoSpeak() {
   else if (it.t === 'tone') sayWord(it.w);
   else if (it.t === 'dialog') { const last = it.log[it.log.length - 1]; if (last && last.who === 'pnj') say(last.line.zh); }
   else if (it.t === 'dturn') say(lineOf(...DIALOGUES[it.sid].tours[it.ti].pnj).zh);
+  else if (it.t === 'nhear') say(it.item.zh);
 }
 function record(it, ok) {
   const d = today(); d.a++; if (ok) d.c++;
@@ -748,10 +761,17 @@ function record(it, ok) {
 function finishRun() {
   TTS.stop(); closeSheet();
   const k = R.kind; R.finished = true;
+  if (R.answers >= 10 && R.correct === R.answers) S.stats.perfect = (S.stats.perfect || 0) + 1;
+  S.stats.bestCombo = Math.max(S.stats.bestCombo || 0, R.bestCombo || 0);
+  if (k === 'num') {
+    const sc = R.answers ? R.correct / R.answers : 0; R.score = sc;
+    S.num.best[R.sid] = Math.max(S.num.best[R.sid] || 0, sc);
+    R.numPass = sc >= 0.8;
+  }
   if (LEARNING_KINDS.includes(k)) {
     if (R.answers >= 3 || R.newWords.length) { today().s++; S.xp += 20; today().xp += 20; R.xp += 20; }
     today().t += Math.max(1, Math.round((Date.now() - R.start) / MIN));
-    save(); view = 'end'; render(true); SFX.play('done'); return;
+    R.newBadges = checkBadges(); save(); view = 'end'; render(true); SFX.play('done'); return;
   }
   const res = R.results.filter(r => !r.miss);
   const ok = res.filter(r => r.ok).length, n = res.length;
@@ -776,7 +796,7 @@ function finishRun() {
     R.validated = validated.map(s => s.id);
     S.placement = 'done'; S.onboard = true; S.xp += 20; today().xp += 20;
   }
-  save(); view = 'result'; render(true); SFX.play(R.pass || (k === 'placement' && R.validated.length) ? 'done' : 'ko');
+  R.newBadges = checkBadges(); save(); view = 'result'; render(true); SFX.play(R.pass || (k === 'placement' && R.validated.length) ? 'done' : 'ko');
 }
 function quitRun() {
   if (R && R.kind === 'free') return finishRun();
@@ -793,14 +813,15 @@ function go(v) { TTS.stop(); if (v !== 'listen' && L) { L.playing = false; L = n
 function render(top) {
   closeSheet();
   if (!S.onboard && view !== 'run' && view !== 'result') view = 'welcome';
-  const V = { welcome: vWelcome, home: vHome, sits: vSits, sit: vSit, progress: vProgress, run: vRun, end: vEnd, result: vResult, listen: vListen };
+  const V = { welcome: vWelcome, home: vHome, sits: vSits, sit: vSit, progress: vProgress, run: vRun, end: vEnd, result: vResult, listen: vListen, lex: vLex, num: vNum, stories: vStories, story: vStory };
   app.innerHTML = (V[view] || vHome)();
   document.body.style.background = view === 'listen' ? '#0F1E36' : '';
+  closePeek();
   if (top) window.scrollTo(0, 0);
 }
 function nav(active) {
   const b = (v, ic, lbl) => `<button type="button" data-act="nav" data-v="${v}" ${active === v ? 'aria-current="page"' : ''}>${ic}${lbl}</button>`;
-  return `<nav class="nav" aria-label="Navigation principale">${b('home', I.home, 'Accueil')}${b('sits', I.grid, 'Situations')}${b('progress', I.chart, 'Progrès')}</nav>`;
+  return `<nav class="nav" aria-label="Navigation principale">${b('home', I.home, 'Accueil')}${b('sits', I.grid, 'Situations')}${b('lex', I.book, 'Lexique')}${b('progress', I.chart, 'Progrès')}</nav>`;
 }
 function sitStatus(s) {
   const c = sitCounts(s);
@@ -875,6 +896,8 @@ function vHome() {
     <div class="choice-tiles">
       <button type="button" class="tile c-violet" data-act="start" data-v="speak" ${PRON.enabled() && nSent ? '' : 'disabled'}><span class="wm" aria-hidden="true">说</span><b>Prononciation</b><small>${!PRON.enabled() ? 'Micro indisponible' : nSent ? 'Parle et compare' : 'Après tes premiers mots'}</small></button>
       <button type="button" class="tile c-bleu" data-act="listen-open" ${nSent ? '' : 'disabled'}><span class="wm" aria-hidden="true">听</span><b>Écoute mains libres</b><small>${nSent ? `${nSent} phrase${nSent > 1 ? 's' : ''} à écouter` : 'Après tes premiers mots'}</small></button>
+      <button type="button" class="tile c-corail" data-act="nav" data-v="stories"><span class="wm" aria-hidden="true">读</span><b>Histoires</b><small>${storiesOpen().length} / ${STORIES.length} à lire</small></button>
+      <button type="button" class="tile c-ambre" data-act="nav" data-v="num"><span class="wm" aria-hidden="true">数</span><b>Nombres et dates</b><small>${numDone()} / ${NUM.LESSONS.length} leçons</small></button>
     </div>
     ${nl >= 4 ? `<button type="button" class="btn btn-ghost" data-act="start" data-v="express">${I.loop}Révision express · mots fragiles</button>` : ''}
     <div class="row between" style="margin-top:6px"><span class="section-title">Situations</span><button type="button" class="link" data-act="nav" data-v="sits">Tout voir (${SITUATIONS.length})</button></div>
@@ -929,6 +952,7 @@ function vSit() {
 
 /* ----- Écran d'exercice ----- */
 const LABELS = {
+  nlearn: ['Nombres · la règle', ''], nhear: ['Écoute', "Qu'est-ce que tu entends ?"], nread: ['Lecture', 'Lis et réponds.'], nbuild: ['Construction', 'Écris-le en chinois.'],
   lesson: ['Nouvelle leçon', ''], learn: ['Nouveau mot', 'Écoute et répète à voix haute.'],
   meaning: ['Vocabulaire', 'Que veut dire ce mot ?'], pickword: ['Vocabulaire', 'Choisis le bon mot.'], hearword: ['Écoute', 'Quel mot entends-tu ?'],
   pairs: ['Associe les paires', 'Touche un mot, puis son sens.'], cloze: ['Phrase à trous', 'Complète la phrase.'],
@@ -937,7 +961,9 @@ const LABELS = {
   curve: ['Courbe des tons', 'Dis le mot et regarde ta voix.'], tone: ['Oreille et tons', 'Quels tons entends-tu ?'],
   dialog: ['Mini-dialogue', ''], dturn: ['Dialogue', 'Que réponds-tu ?']
 };
+const NUMSIT = { id: 'num', nom: 'Nombres et dates', hanzi: '数', couleur: 'ambre' };
 function itemSit(it) {
+  if (it.t && it.t[0] === 'n' && it.lid) return NUMSIT;
   if (it.sid && SENTS[it.sid]) return SIT_BY_ID[SENTS[it.sid].s];
   if (it.sid && SIT_BY_ID[it.sid]) return SIT_BY_ID[it.sid];
   if (it.w && WORDS[it.w]) return SIT_BY_ID[WORDS[it.w].s];
@@ -951,7 +977,7 @@ function vRun() {
   const total = R.endless ? null : R.queue.length;
   const prog = total ? pct(R.i, total) : (R.answers % 10) * 10;
   const [lbl, sub] = LABELS[it.t];
-  const title = it.t === 'dialog' || it.t === 'dturn' ? DIALOGUES[it.sid].titre : it.t === 'tone' || it.t === 'curve' ? 'Écoute bien' : it.t === 'lesson' ? `${s.nom}` : s.nom;
+  const title = it.lid ? NUM.LESSONS.find(l => l.id === it.lid).nom : it.t === 'dialog' || it.t === 'dturn' ? DIALOGUES[it.sid].titre : it.t === 'tone' || it.t === 'curve' ? 'Écoute bien' : it.t === 'lesson' ? `${s.nom}` : s.nom;
   const subt = it.t === 'dialog' ? DIALOGUES[it.sid].contexte : it.t === 'lesson' ? `${it.words.length} nouveaux mots à découvrir` : sub;
   const prefix = isTest() ? (R.kind === 'placement' ? 'Positionnement · ' : 'Test · ') : '';
   const head = `<header class="band c-${s.couleur} ${dark ? 'dark' : ''} ${it.t === 'dialog' || it.t === 'pairs' ? 'short' : ''}"><span class="wm" aria-hidden="true">${it.t === 'tone' || it.t === 'curve' ? '声' : it.t === 'speak' ? '说' : s.hanzi}</span>
@@ -961,7 +987,7 @@ function vRun() {
       <span class="counter tnum">${total ? `${Math.min(R.i + 1, total)} / ${total}` : `${R.answers} rép.`}</span></div>
     <div class="kind"><span class="lbl">${prefix}${lbl}</span><h1>${esc(title)}</h1>${subt ? `<p>${esc(subt)}</p>` : ''}</div>
   </header>`;
-  const body = ({ lesson: exLesson, learn: exLearn, meaning: exMeaning, pickword: exPick, hearword: exPick, pairs: exPairs, cloze: exCloze, tozh: exTiles, hear: exTiles, tofr: exTiles, speak: exSpeak, curve: exCurve, tone: exTone, dialog: exDialog, dturn: exDturn })[it.t](it);
+  const body = ({ nlearn: exNLearn, nhear: exNChoice, nread: exNRead, nbuild: exNBuild, lesson: exLesson, learn: exLearn, meaning: exMeaning, pickword: exPick, hearword: exPick, pairs: exPairs, cloze: exCloze, tozh: exTiles, hear: exTiles, tofr: exTiles, speak: exSpeak, curve: exCurve, tone: exTone, dialog: exDialog, dturn: exDturn })[it.t](it);
   return `<div class="screen no-nav c-${s.couleur}">${head}${body}</div>`;
 }
 const answered = it => it.ans !== undefined;
@@ -980,7 +1006,7 @@ function exLearn(it) {
   const ex = shuffle(sentsFor(it.w, it.lesson)).sort((a, b) => a.content.length - b.content.length).slice(0, 2);
   const tip = ASTUCES[it.w];
   return `<section class="ex-card"><span class="xp-pop">+10 XP</span>${wordHTML(W, [...W.z].length > 3 ? 'lg' : 'xl')}<div class="fr-big">${esc(W.f)}</div>${playBtns('say-word', `data-w="${esc(it.w)}"`)}</section>
-    ${ex.length ? `<section class="body"><span class="section-title" style="font-size:16px">En situation</span>${ex.map(st => `<div class="card flat" style="padding:12px 14px;gap:6px;flex-direction:row;align-items:center"><div class="grow stack" style="gap:4px">${sentHTML(st, 'sm', 'left')}<span style="font-size:13px;color:var(--muted)">${esc(st.f)}</span></div><button type="button" class="play sm" data-act="say-sent" data-id="${st.id}" data-live="1" aria-label="Écouter la phrase">${I.speakerSm}</button></div>`).join('')}</section>` : ''}
+    ${ex.length ? `<section class="body"><span class="section-title" style="font-size:16px">En situation</span>${ex.map(st => `<div class="card flat" style="padding:12px 14px;gap:6px;flex-direction:row;align-items:center"><div class="grow stack" style="gap:4px">${sentHTML(st, 'sm', 'left', true)}<span style="font-size:13px;color:var(--muted)">${esc(st.f)}</span></div><button type="button" class="play sm" data-act="say-sent" data-id="${st.id}" data-live="1" aria-label="Écouter la phrase">${I.speakerSm}</button></div>`).join('')}</section>` : ''}
     ${tip ? `<aside class="tip"><span class="k" aria-hidden="true">${esc([...W.z][0])}</span><span><b>Astuce · </b>${esc(tip)}</span></aside>` : ''}
     <div class="foot"><button type="button" class="btn btn-dark" data-act="learned">Je l'ai répété · Suivant ${I.arrow}</button></div>`;
 }
@@ -1008,7 +1034,7 @@ function exPairs(it) {
 function exCloze(it) {
   const st = SENTS[it.sid], ci = it.opts.indexOf(it.w);
   const chars = []; st.toks.forEach((t, i) => { if (i === it.idx) chars.push({ blank: true, fill: answered(it) ? t.z : '' }); else chars.push(...charsOf([t])); });
-  return `<section class="ex-card">${charsHTML(chars, sizeFor(st))}<span style="font-size:14px;color:var(--muted);font-weight:600">${esc(st.f)}</span></section>
+  return `<section class="ex-card">${charsHTML(chars, sizeFor(st), '', true)}<span style="font-size:14px;color:var(--muted);font-weight:600">${esc(st.f)}</span></section>
     <section class="body"><div class="word-grid">${it.opts.map((x, i) => `<button type="button" class="wcard ${optState(it, i, ci)}" data-act="choose" data-i="${i}" ${answered(it) ? 'disabled' : ''}>${wordHTML(WORDS[x], 'md')}</button>`).join('')}</div></section>`;
 }
 function exTiles(it) {
@@ -1019,7 +1045,7 @@ function exTiles(it) {
     : `<button type="button" class="tile-w ${used ? 'used' : ''}" data-act="${act}" data-k="${t.k}" ${answered(it) ? 'disabled' : ''}><span class="p">${pyLine(t.sy)}</span><span class="z" lang="zh-Hans">${esc(t.z)}</span></button>`;
   const picked = it.picked.map(k => it.tiles.find(t => t.k === k));
   const prompt = it.t === 'tozh' ? `<div class="prompt" style="font-size:21px">« ${esc(st.f)} »</div>`
-    : it.t === 'tofr' ? `${sentHTML(st)}<button type="button" class="btn btn-ghost btn-sm" data-act="say-sent" data-id="${st.id}">${I.speakerSm}Écouter</button>`
+    : it.t === 'tofr' ? `${sentHTML(st, null, '', true)}<button type="button" class="btn btn-ghost btn-sm" data-act="say-sent" data-id="${st.id}">${I.speakerSm}Écouter</button>`
     : `${playBtns('say-sent', `data-id="${st.id}"`)}${answered(it) ? sentHTML(st, 'md') : ''}`;
   return `<section class="ex-card">${prompt}
     <div class="answer-line ${state}" aria-label="Ta réponse">${picked.length ? picked.map(t => tileBtn(t, 'untile', false)).join('') : `<span class="muted" style="font-size:13px">Touche les mots dans l'ordre</span>`}</div></section>
@@ -1030,7 +1056,7 @@ function exSpeak(it) {
   const st = SENTS[it.sid];
   const skip = R.kind !== 'speak' ? `<button type="button" class="link" style="align-self:center;color:var(--muted)" data-act="mic-off">Je ne peux pas parler maintenant</button>` : `<button type="button" class="link" style="align-self:center;color:var(--muted)" data-act="next">Passer</button>`;
   if (it.mode === 'rec') {
-    return `<section class="ex-card">${sentHTML(st)}<span style="font-size:14px;color:var(--muted);font-weight:600">${esc(st.f)}</span>${playBtns('say-sent', `data-id="${st.id}"`, false)}</section>
+    return `<section class="ex-card">${sentHTML(st, null, '', true)}<span style="font-size:14px;color:var(--muted);font-weight:600">${esc(st.f)}</span>${playBtns('say-sent', `data-id="${st.id}"`, false)}</section>
       <section class="body">${it.note ? `<p class="note" style="margin:0;text-align:center">${esc(it.note)}</p>` : ''}
       <div class="rec-steps"><div class="step"><b>1</b> Écoute le modèle</div><div class="step"><b>2</b> Enregistre-toi</div><div class="step"><b>3</b> Compare</div></div>
       <div class="row" style="justify-content:center;gap:16px">${it.state === 'recording'
@@ -1041,7 +1067,7 @@ function exSpeak(it) {
       </section>
       <div class="foot">${it.state === 'recorded' ? `<span style="font-size:14px;font-weight:800;text-align:center">C'était proche du modèle ?</span><div class="row" style="gap:10px"><button type="button" class="btn btn-ghost grow" data-act="rec-judge" data-v="0">Pas encore</button><button type="button" class="btn btn-primary grow" data-act="rec-judge" data-v="1">Oui</button></div>` : ''}${skip}</div>`;
   }
-  return `<section class="ex-card">${sentHTML(st)}<span style="font-size:14px;color:var(--muted);font-weight:600">${esc(st.f)}</span>${playBtns('say-sent', `data-id="${st.id}"`, false)}</section>
+  return `<section class="ex-card">${sentHTML(st, null, '', true)}<span style="font-size:14px;color:var(--muted);font-weight:600">${esc(st.f)}</span>${playBtns('say-sent', `data-id="${st.id}"`, false)}</section>
     <section class="body" style="align-items:center">${it.note ? `<p class="note" style="margin:0;text-align:center">${esc(it.note)}</p>` : ''}
       ${it.state === 'listening' ? `<button type="button" class="mic rec" data-act="sr-stop" aria-label="J'ai fini">${I.mic}</button><p class="note" style="margin:0">Je t'écoute…</p>` : `<button type="button" class="mic" data-act="sr-start" aria-label="Touche pour parler">${I.mic}</button><p class="note" style="margin:0">Touche le micro, puis lis la phrase.</p>`}
     </section>
@@ -1070,7 +1096,7 @@ function exTone(it) {
     <div class="legend"><span><b class="t1">ā</b> 1er, haut et plat</span><span><b class="t2">á</b> 2e, montant</span><span><b class="t3">ǎ</b> 3e, bas</span><span><b class="t4">à</b> 4e, descendant</span><span><b class="t5">a</b> neutre</span></div></section>`;
 }
 function bubble(who, line, idx, showFr, pnjChar) {
-  return `<div class="msg ${who === 'me' ? 'me' : ''}">${who === 'me' ? '' : `<span class="avatar" aria-hidden="true">${pnjChar}</span>`}<div class="bubble">${sentHTML(line, 'md', 'left' + (who === 'me' ? ' on-dark' : ''))}${showFr ? `<span class="fr">${esc(line.f)}</span>` : idx >= 0 ? `<button type="button" class="tr" data-act="tr" data-i="${idx}">Traduire</button>` : ''}</div></div>`;
+  return `<div class="msg ${who === 'me' ? 'me' : ''}">${who === 'me' ? '' : `<span class="avatar" aria-hidden="true">${pnjChar}</span>`}<div class="bubble">${sentHTML(line, 'md', 'left' + (who === 'me' ? ' on-dark' : ''), true)}${showFr ? `<span class="fr">${esc(line.f)}</span>` : idx >= 0 ? `<button type="button" class="tr" data-act="tr" data-i="${idx}">Traduire</button>` : ''}</div></div>`;
 }
 function exDialog(it) {
   const d = DIALOGUES[it.sid];
@@ -1097,7 +1123,7 @@ function sheet(ok, inner, extra = '', title) {
   overlay.innerHTML = `<div class="sheet ${ok ? 'right' : 'wrong'}" role="status"><div class="row between"><h3>${title || (ok ? pick(PRAISE) : 'Pas tout à fait')}</h3>${ok && !isTest() ? '<span class="badge" style="background:#F5B93D;color:#4A2C00">+5 XP</span>' : ''}</div>${inner}<div class="row" style="gap:10px">${extra}<button type="button" class="btn ${ok ? 'btn-primary' : 'btn-dark'} grow" data-act="next">Continuer ${I.arrow}</button></div></div>`;
 }
 function closeSheet() { overlay.innerHTML = ''; }
-const sentRecap = st => `<div class="row" style="align-items:flex-start"><div class="grow stack" style="gap:4px">${sentHTML(st, 'md', 'left')}<span style="font-size:13px;color:var(--muted)">${esc(st.f)}</span></div><button type="button" class="play sm" data-act="say-sent" data-id="${st.id}" data-live="1" aria-label="Écouter">${I.speakerSm}</button></div>`;
+const sentRecap = st => `<div class="row" style="align-items:flex-start"><div class="grow stack" style="gap:4px">${sentHTML(st, 'md', 'left', true)}<span style="font-size:13px;color:var(--muted)">${esc(st.f)}</span></div><button type="button" class="play sm" data-act="say-sent" data-id="${st.id}" data-live="1" aria-label="Écouter">${I.speakerSm}</button></div>`;
 const wordRecap = w => `<div class="row"><div class="grow stack" style="gap:2px">${wordHTML(WORDS[w], 'md', 'left')}<span style="font-size:13px;color:var(--muted)">${esc(WORDS[w].f)}</span></div><button type="button" class="play sm" data-act="say-word" data-w="${esc(w)}" data-live="1" aria-label="Écouter">${I.speakerSm}</button></div>`;
 function feedback(ok) { SFX.play(ok ? 'ok' : 'ko'); }
 
@@ -1107,6 +1133,7 @@ function chooseOpt(i) {
   if (['meaning', 'pickword', 'hearword', 'cloze'].includes(it.t)) ok = i >= 0 && it.opts[i] === it.w;
   else if (it.t === 'tone') ok = it.opts[i] === it.correct;
   else if (it.t === 'dturn') ok = i >= 0 && !!DIALOGUES[it.sid].tours[it.ti].choix[it.opts[i]].ok;
+  else if (it.t === 'nhear' || it.t === 'nread') { it.ans = i; it.ok = it.opts[i].fr === it.item.fr; return numFeedback(it, it.ok); }
   it.ans = i; it.ok = ok;
   record(it, ok); render(); feedback(ok);
   if (it.t === 'cloze') { sheet(ok, sentRecap(SENTS[it.sid])); saySent(it.sid); }
@@ -1176,7 +1203,7 @@ function vEnd() {
   if (PRON.enabled() && usableSents().length) tiles.push(`<button type="button" class="tile c-violet" data-act="start" data-v="speak"><span class="wm" aria-hidden="true">说</span><b>Prononciation</b><small>Parle et compare</small></button>`);
   tiles.push(`<button type="button" class="tile c-jade" data-act="start" data-v="free"><span class="wm" aria-hidden="true">练</span><b>Mode libre</b><small>Sans limite</small></button>`);
   return `<div class="screen no-nav">
-  <header class="celebrate">${confetti()}<span class="big-seal" aria-hidden="true">好</span><h1>${R.kind === 'free' ? 'Bien joué !' : 'Session terminée !'}</h1>
+  <header class="celebrate">${confetti()}${evieSays(endLine())}<h1>${R.kind === 'free' ? 'Bien joué !' : R.kind === 'num' ? (R.numPass ? 'Leçon réussie !' : 'Leçon terminée') : 'Session terminée !'}</h1>
     ${d.s >= 1 ? `<span class="okpill">${I.check}Objectif du jour atteint</span>` : '<p>Fais encore quelques exercices pour valider ta session du jour.</p>'}</header>
   <section class="body"><div class="stats">
     <div class="stat"><b style="color:#B87800">+${R.xp} XP</b><small>Niveau ${level()} · encore ${LEVEL_XP - (S.xp % LEVEL_XP)} XP</small></div>
@@ -1184,6 +1211,7 @@ function vEnd() {
     <div class="stat"><b style="color:var(--jade)">${R.answers ? rate + ' %' : '—'}</b><small>${R.answers} réponse${R.answers > 1 ? 's' : ''}${R.bestCombo >= 3 ? ` · série de ${R.bestCombo}` : ''}</small></div>
     <div class="stat"><b style="color:#1D4ED8">${R.newWords.length} mot${R.newWords.length > 1 ? 's' : ''}</b><small>nouveau${R.newWords.length > 1 ? 'x' : ''}</small></div>
   </div>
+  ${badgesWon(R.newBadges)}
   ${R.newWords.length ? `<div class="card flat" style="padding:12px 14px"><span style="font-size:13px;font-weight:800">Nouveaux mots</span><div class="tags">${R.newWords.map(w => `<span class="tag b" lang="zh-Hans">${esc(WORDS[w].z)} · ${esc(WORDS[w].f)}</span>`).join('')}</div></div>` : ''}
   <span class="section-title" style="margin-top:8px">Et maintenant ?</span>
   <button type="button" class="btn btn-primary" data-act="start" data-v="again">${I.loop}Enchaîner une autre session</button>
@@ -1221,9 +1249,10 @@ function vResult() {
   }
   const happy = R.pass || (R.kind === 'placement' && R.validated.length);
   return `<div class="screen no-nav">
-  <header class="celebrate">${happy ? confetti() : ''}<span class="big-seal ${R.pass || R.kind === 'placement' ? '' : 'grey'}" aria-hidden="true">${seal}</span><h1>${title}</h1>
+  <header class="celebrate">${happy ? confetti() : ''}${evieSays(resultLine(happy))}<h1>${title}</h1>
     ${R.kind !== 'placement' ? `<span class="okpill" style="${R.pass ? '' : 'background:#2A3A55;border-color:rgba(255,255,255,.3);color:#fff'}">Score : ${ok} / ${n} · ${pct(ok, n)} %</span>` : ''}<p>${text}</p></header>
   <section class="body">
+    ${badgesWon(R.newBadges)}
     ${R.kind !== 'placement' ? `<div class="card flat"><h2>Par compétence</h2>${skillBars(res)}</div>` : ''}
     ${missed.length && R.kind !== 'placement' ? `<div class="card flat" style="padding:6px 16px"><div style="padding-top:10px" class="section-title">À revoir</div>${missed.map(w => `<div class="phrase-row">${wordRecap(w)}</div>`).join('')}</div>` : ''}
     ${actions}
@@ -1264,6 +1293,7 @@ function vProgress() {
       <div class="stat"><b style="color:#1D4ED8">${totA ? pct(totC, totA) + ' %' : '—'}</b><small>de bonnes réponses</small></div>
       <div class="stat"><b style="color:#B87800">${usableSents().length}</b><small>phrases que tu peux comprendre</small></div>
     </div>
+    <div class="card flat"><div class="row between"><h2>Badges</h2><span class="note">${Object.keys(S.badges || {}).length} / ${BADGES.length}</span></div>${badgesGrid()}</div>
     <div class="card flat"><h2>Régularité</h2>${heatHTML()}</div>
     <div class="card flat"><div class="row between"><h2>Bilan de la semaine</h2><span class="note">7 derniers jours</span></div>
       <div class="stats">
@@ -1290,6 +1320,11 @@ function vProgress() {
       ${toggleHTML('speak', 'Exercices de prononciation', S.settings.speak, PRON.SR ? 'Reconnaissance vocale disponible' : PRON.mic ? 'Enregistrement et courbe des tons' : 'Micro indisponible sur cet appareil')}
       ${toggleHTML('sounds', 'Sons de réussite', S.settings.sounds)}
     </div>
+    <div class="card flat"><h2>Rappel quotidien</h2>
+      <p class="note" style="margin:0">L'appli ne peut pas envoyer de notification. À la place, ajoute un rendez-vous quotidien dans le calendrier de ton iPhone : ouvre un des fichiers ci-dessous, puis « Ajouter au calendrier ».</p>
+      <div class="reminders">${[['0730', '7 h 30'], ['1230', '12 h 30'], ['1830', '18 h 30'], ['2100', '21 h']].map(([f, l]) => `<a class="btn btn-ghost btn-sm" href="rappels/xue-${f}.ics" target="_blank" rel="noopener">${I.cal}${l}</a>`).join('')}</div>
+      <p class="note" style="margin:0">Pour l'arrêter, supprime l'événement « Xué » dans l'app Calendrier.</p>
+    </div>
     <div class="card flat"><h2>Sauvegarde</h2>
       <p class="note" style="margin:0">Ta progression est gardée sur ce téléphone. Copie ta sauvegarde de temps en temps et colle-la dans tes notes, pour pouvoir la restaurer en cas de problème.</p>
       <button type="button" class="btn btn-ghost btn-sm" data-act="export">Copier ma sauvegarde</button>
@@ -1313,7 +1348,7 @@ function vListen() {
   <header class="band dark c-bleu short"><span class="wm" aria-hidden="true">听</span>
     <div class="topbar"><button type="button" class="icon-btn" data-act="listen-stop" aria-label="Arrêter l'écoute">${I.close}</button><span class="grow"></span><span class="counter tnum" style="color:#C9D3E6">${L.count} écoutée${L.count > 1 ? 's' : ''}</span></div>
     <div class="kind"><span class="lbl">Écoute mains libres</span><h1>Écoute, répète, comprends</h1><p>Chinois, pause pour répéter, puis traduction.</p></div></header>
-  <section class="listen-card" aria-live="polite"><span class="phase">${esc(L.phase || 'Prêt')}</span>${sentHTML(st, null, 'on-dark')}<span class="fr">${L.phase === 'Traduction' || !L.playing ? esc(st.f) : ''}</span></section>
+  <section class="listen-card" aria-live="polite"><span class="phase">${esc(L.phase || 'Prêt')}</span>${sentHTML(st, null, 'on-dark', true)}<span class="fr">${L.phase === 'Traduction' || !L.playing ? esc(st.f) : ''}</span></section>
   <div class="foot">
     <div class="row" style="justify-content:center;gap:18px">
       <button type="button" class="play" style="width:72px;height:72px" data-act="listen-toggle" aria-label="${L.playing ? 'Pause' : 'Lecture'}">${L.playing ? I.pause : I.playBig}</button>
@@ -1337,6 +1372,276 @@ async function listenLoop(token) {
   }
 }
 function listenStart() { if (!L) return; L.playing = true; L.token++; listenLoop(L.token); }
+
+
+/* ---------------- Toucher un mot : la bulle de sens ---------------- */
+function closePeek() { const p = document.getElementById('peek'); if (p) p.remove(); }
+function lookup(w) {
+  if (WORDS[w]) return { z: WORDS[w].z, sy: WORDS[w].sy, f: WORDS[w].f, vocab: true };
+  if (NUM.DICT[w]) return { z: w, sy: NUM.DICT[w][0].split(' '), f: NUM.DICT[w][1], vocab: false };
+  return null;
+}
+function masteryLabel(w) {
+  const c = S.cards[w]; if (!c) return 'pas encore appris';
+  return c.iv >= 7 ? 'bien ancré' : c.iv >= 4 ? 'maîtrisé' : c.iv >= 1 ? 'en cours' : 'tout nouveau';
+}
+function showPeek(el) {
+  closePeek();
+  const w = el.dataset.w, L = lookup(w); if (!L) return;
+  const fav = (S.favs || []).includes(w);
+  const n = (BY_WORD[w] || []).length;
+  const box = document.createElement('div'); box.id = 'peek'; box.className = 'peek-pop'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', `Sens de ${L.z}`);
+  box.innerHTML = `<div class="row" style="gap:10px;align-items:center"><span class="pz" lang="zh-Hans">${esc(L.z)}</span><span class="pp">${pyLine(L.sy)}</span><span class="grow"></span>
+    <button type="button" class="play sm" data-act="say-text" data-t="${esc(L.z)}" data-live="1" aria-label="Écouter">${I.speakerSm}</button>
+    ${L.vocab ? `<button type="button" class="icon-btn" style="background:none;width:36px;height:36px;flex-basis:36px" data-act="fav" data-w="${esc(w)}" aria-label="${fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}" aria-pressed="${fav}">${fav ? I.starOn : I.starOff}</button>` : ''}</div>
+    <span class="pf">${esc(L.f)}</span>${L.vocab ? `<span class="note" style="margin:0">${masteryLabel(w)}${n ? ` · dans ${n} phrase${n > 1 ? 's' : ''}` : ''}</span>` : ''}`;
+  document.body.appendChild(box);
+  const r = el.getBoundingClientRect(), bw = Math.min(300, window.innerWidth - 24);
+  box.style.width = bw + 'px';
+  const left = Math.max(12, Math.min(window.innerWidth - bw - 12, r.left + r.width / 2 - bw / 2));
+  const h = box.offsetHeight, below = r.bottom + 8 + h < window.innerHeight - 20;
+  box.style.left = left + 'px'; box.style.top = (below ? r.bottom + 8 : Math.max(12, r.top - h - 8)) + 'px';
+  say(L.z);
+}
+function toggleFav(w) {
+  S.favs = S.favs || [];
+  if (S.favs.includes(w)) S.favs = S.favs.filter(x => x !== w); else S.favs.push(w);
+  save();
+}
+
+/* ---------------- Lexique ---------------- */
+let lexQ = '', lexF = 'all', lexOpen = null;
+const plain = s => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ü/g, 'u').toLowerCase().replace(/\s+/g, '');
+function lexWords() {
+  const q = plain(lexQ);
+  return WORD_LIST.filter(w => learned(w.id)).filter(w => {
+    if (lexF === 'fav' && !(S.favs || []).includes(w.id)) return false;
+    if (lexF === 'weak' && !((S.cards[w.id].iv < 3) || S.cards[w.id].lapses >= 2)) return false;
+    if (lexF.startsWith('s') && w.s !== lexF) return false;
+    if (!q) return true;
+    return w.z.includes(lexQ.trim()) || plain(w.sy.join('')).includes(q.replace(/[1-5]/g, '')) || plain(w.f).includes(q);
+  });
+}
+function dots(w) { const iv = (S.cards[w] || { iv: 0 }).iv, n = iv >= 7 ? 4 : iv >= 4 ? 3 : iv >= 1 ? 2 : 1; return `<span class="dots" aria-label="${masteryLabel(w)}">${[1, 2, 3, 4].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`; }
+function lexListHTML() {
+  const ws = lexWords();
+  if (!ws.length) return `<p class="note" style="text-align:center;padding:20px 0">${learnedWords().length ? 'Aucun mot ne correspond.' : 'Tes mots apparaîtront ici dès ta première leçon.'}</p>`;
+  return ws.map(w => {
+    const fav = (S.favs || []).includes(w.id), open = lexOpen === w.id;
+    const ex = open ? shuffle(sentsFor(w.id)).slice(0, 3) : [];
+    return `<div class="lex-row ${open ? 'open' : ''}">
+      <div class="row" style="gap:10px">
+        <button type="button" class="lex-main" data-act="lex-open" data-w="${esc(w.id)}" aria-expanded="${open}"><span class="lz" lang="zh-Hans">${esc(w.z)}</span><span class="stack" style="gap:2px;min-width:0"><span class="lp">${pyLine(w.sy)}</span><span class="lf">${esc(w.f)}</span></span></button>
+        ${dots(w.id)}
+        <button type="button" class="icon-btn" style="background:none;width:40px;height:40px;flex-basis:40px" data-act="fav" data-w="${esc(w.id)}" aria-label="${fav ? 'Retirer des favoris' : 'Ajouter aux favoris'}" aria-pressed="${fav}">${fav ? I.starOn : I.starOff}</button>
+        <button type="button" class="play sm" data-act="say-word" data-w="${esc(w.id)}" data-live="1" aria-label="Écouter ${esc(w.f)}">${I.speakerSm}</button>
+      </div>
+      ${open ? `<div class="stack" style="gap:8px;padding:8px 0 4px">${ex.length ? ex.map(st => `<div class="row" style="align-items:flex-start"><div class="grow stack" style="gap:3px">${sentHTML(st, 'sm', 'left', true)}<span class="note" style="margin:0">${esc(st.f)}</span></div><button type="button" class="play sm" data-act="say-sent" data-id="${st.id}" data-live="1" aria-label="Écouter la phrase">${I.speakerSm}</button></div>`).join('') : '<span class="note">Pas encore de phrase avec seulement des mots connus.</span>'}<span class="note" style="margin:0">${SIT_BY_ID[w.s].nom} · ${masteryLabel(w.id)}${S.cards[w.id].lapses ? ` · oublié ${S.cards[w.id].lapses} fois` : ''}</span></div>` : ''}
+    </div>`;
+  }).join('');
+}
+function vLex() {
+  const nl = learnedWords().length, favN = (S.favs || []).length;
+  const chip = (v, l) => `<button type="button" class="chip ${lexF === v ? 'on' : ''}" data-act="lex-filter" data-v="${v}" aria-pressed="${lexF === v}">${l}</button>`;
+  return `<div class="screen">
+  <header class="page-head"><span class="wm" aria-hidden="true">词</span><h1>Lexique</h1><p>${nl} mot${nl > 1 ? 's' : ''} appris sur ${WORD_LIST.length} · touche un mot pour ses exemples</p></header>
+  <section class="body">
+    <label class="field sr-label" for="lex-search"><span class="sr">Rechercher un mot</span><input id="lex-search" type="search" placeholder="Rechercher : 咖啡, kafei, café…" value="${esc(lexQ)}" autocomplete="off"></label>
+    <div class="chips">${chip('all', 'Tous')}${chip('fav', `Favoris${favN ? ` (${favN})` : ''}`)}${chip('weak', 'À revoir')}${SITUATIONS.filter(x => sitCounts(x).learned).map(x => chip(x.id, esc(x.nom))).join('')}</div>
+    ${favN >= 2 ? `<button type="button" class="btn btn-ghost btn-sm" data-act="fav-review">${I.loop}Réviser mes favoris</button>` : ''}
+    <div class="card flat" style="padding:4px 14px" id="lex-list">${lexListHTML()}</div>
+    ${nl ? `<button type="button" class="btn btn-ghost btn-sm" data-act="lex-anki">Copier mes mots pour Anki</button><p class="note" style="margin:0;text-align:center">Format : caractères, pinyin et sens séparés par une tabulation. Dans Anki : Fichier › Importer.</p>` : ''}
+  </section>${nav('lex')}</div>`;
+}
+
+/* ---------------- Nombres, prix et dates ---------------- */
+const numIndex = id => NUM.LESSONS.findIndex(l => l.id === id);
+const numDone = () => NUM.LESSONS.filter(l => (S.num.best[l.id] || 0) >= 0.8).length;
+const numOpen = i => i === 0 || (S.num.best[NUM.LESSONS[i - 1].id] || 0) >= 0.8;
+const numValue = it => +String(it.fr).replace(/[^\d]/g, '');
+const isNumeric = lid => ['n1', 'n2', 'n3', 'n4', 'n5'].includes(lid);
+function numDistract(L, item) {
+  const out = [item], seen = new Set([item.fr]);
+  if (isNumeric(L.id)) {
+    const v = numValue(item), price = L.id === 'n5';
+    const cands = shuffle([v + 1, v - 1, v + 10, v - 10, +String(v).split('').reverse().join(''), v * 10, Math.floor(v / 10), v + 100, v - 100, v + 1000]);
+    for (const c of cands) { if (out.length >= 4) break; if (c < 0 || c > 99999 || c === v) continue; const x = price ? NUM.make.price(c) : NUM.make.number(c); if (!seen.has(x.fr)) { seen.add(x.fr); out.push(x); } }
+  }
+  let guard = 0;
+  while (out.length < 4 && guard++ < 50) { const x = L.gen(); if (!seen.has(x.fr)) { seen.add(x.fr); out.push(x); } }
+  return shuffle(out);
+}
+function numItem(L, kind) {
+  const item = L.gen();
+  const t = kind || pick(isNumeric(L.id) ? ['nhear', 'nread', 'nbuild', 'nhear'] : L.id === 'n8' ? ['nhear', 'nread', 'nbuild'] : ['nhear', 'nread']);
+  const it = { t, lid: L.id, item, skill: t === 'nhear' ? 'Écoute' : t === 'nread' ? 'Lecture' : 'Construction' };
+  if (t === 'nhear' || (t === 'nread' && !isNumeric(L.id))) it.opts = numDistract(L, item);
+  if (t === 'nread' && isNumeric(L.id)) it.input = true;
+  if (t === 'nbuild') {
+    const own = item.chars.map((c, i) => ({ k: 'c' + i, z: c[0], sy: [c[1]] }));
+    const pool = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '百', '千', '零', '两'].filter(z => !item.zh.includes(z) && !((z === '二' && item.zh.includes('两')) || (z === '两' && item.zh.includes('二'))));
+    const extra = shuffle(pool).slice(0, 2).map((z, i) => ({ k: 'x' + i, z, sy: [NUM.DICT[z][0]] }));
+    it.tiles = shuffle(own.concat(extra)); it.picked = [];
+  }
+  return it;
+}
+function numQueue(lid) {
+  const i = Math.max(0, numIndex(lid)), L = NUM.LESSONS[i], q = [];
+  if (!S.num.best[L.id]) q.push({ t: 'nlearn', lid: L.id });
+  for (let k = 0; k < 9; k++) q.push(numItem(L));
+  const prev = NUM.LESSONS.slice(0, i);
+  for (let k = 0; k < Math.min(3, prev.length); k++) q.splice(2 + k * 3, 0, numItem(pick(prev)));
+  return q;
+}
+function numReviewItem() { const open = NUM.LESSONS.filter(l => S.num.best[l.id] !== undefined); return open.length ? numItem(pick(open)) : null; }
+const numCharsHTML = (item, size = 'xl') => charsHTML(item.chars.map(c => ({ hz: c[0], py: c[1], w: c[0] })), size, '', true);
+function exNLearn(it) {
+  const L = NUM.LESSONS.find(l => l.id === it.lid);
+  return `<section class="ex-card" style="align-items:stretch;text-align:left">
+    <div class="stack" style="gap:8px">${L.regles.map(r => `<div class="row" style="align-items:flex-start;gap:8px"><span style="color:var(--c-bar)">${I.check}</span><span style="font-size:14px;line-height:1.45">${esc(r)}</span></div>`).join('')}</div></section>
+    <section class="body"><span class="section-title" style="font-size:16px">Exemples · touche pour écouter</span>
+    <div class="num-grid">${L.ex.map(x => `<button type="button" class="num-ex" data-act="say-text" data-t="${esc(x.zh)}"><span class="nf">${esc(x.fr)}</span>${charsHTML(x.chars.map(c => ({ hz: c[0], py: c[1] })), 'sm')}</button>`).join('')}</div></section>
+    <div class="foot"><button type="button" class="btn btn-dark" data-act="next">Je m'entraîne ${I.arrow}</button></div>`;
+}
+function exNChoice(it) {
+  const ci = it.opts.findIndex(o => o.fr === it.item.fr);
+  return `<section class="ex-card">${playBtns('say-text', `data-t="${esc(it.item.zh)}"`)}${answered(it) ? numCharsHTML(it.item, 'lg') : '<p class="muted" style="margin:0;font-size:13px">Écoute autant de fois que tu veux.</p>'}</section>
+    <section class="body"><div class="word-grid">${it.opts.map((o, i) => `<button type="button" class="wcard num ${optState(it, i, ci)}" data-act="choose" data-i="${i}" ${answered(it) ? 'disabled' : ''}><b>${esc(o.fr)}</b></button>`).join('')}</div></section>`;
+}
+function exNRead(it) {
+  if (!it.input) {
+    const ci = it.opts.findIndex(o => o.fr === it.item.fr);
+    return `<section class="ex-card">${numCharsHTML(it.item, it.item.chars.length > 8 ? 'md' : 'lg')}<button type="button" class="btn btn-ghost btn-sm" data-act="say-text" data-t="${esc(it.item.zh)}">${I.speakerSm}Écouter</button></section>
+      <section class="body"><div class="word-grid">${it.opts.map((o, i) => `<button type="button" class="wcard num ${optState(it, i, ci)}" data-act="choose" data-i="${i}" ${answered(it) ? 'disabled' : ''}><b>${esc(o.fr)}</b></button>`).join('')}</div></section>`;
+  }
+  return `<section class="ex-card">${numCharsHTML(it.item, it.item.chars.length > 8 ? 'md' : 'lg')}<button type="button" class="btn btn-ghost btn-sm" data-act="say-text" data-t="${esc(it.item.zh)}">${I.speakerSm}Écouter</button></section>
+    <section class="body"><label class="field" for="num-input">Écris ce nombre en chiffres${it.lid === 'n5' ? ' (en yuans)' : ''}<input id="num-input" class="num-input" inputmode="numeric" pattern="[0-9]*" autocomplete="off" ${answered(it) ? 'disabled' : ''} value="${answered(it) ? esc(it.ans) : ''}"></label></section>
+    <div class="foot">${answered(it) ? '' : '<button type="button" class="btn btn-dark" data-act="num-check" disabled>Vérifier</button>'}</div>`;
+}
+function exNBuild(it) {
+  const state = !answered(it) ? '' : it.ok ? 'right' : 'wrong';
+  const tileBtn = (t, act, used) => `<button type="button" class="tile-w ${used ? 'used' : ''}" data-act="${act}" data-k="${t.k}" ${answered(it) ? 'disabled' : ''}><span class="p">${pyLine(t.sy)}</span><span class="z" lang="zh-Hans">${esc(t.z)}</span></button>`;
+  const picked = it.picked.map(k => it.tiles.find(t => t.k === k));
+  return `<section class="ex-card"><div class="prompt">${esc(it.item.fr)}</div>
+    <div class="answer-line ${state}" aria-label="Ta réponse">${picked.length ? picked.map(t => tileBtn(t, 'untile', false)).join('') : '<span class="muted" style="font-size:13px">Touche les caractères dans l\'ordre</span>'}</div></section>
+    <section class="body"><div class="bank">${it.tiles.map(t => tileBtn(t, 'tile', it.picked.includes(t.k))).join('')}</div></section>
+    <div class="foot">${!answered(it) ? `<button type="button" class="btn btn-dark" data-act="num-build-check" ${it.picked.length ? '' : 'disabled'}>Vérifier</button>` : ''}</div>`;
+}
+function numFeedback(it, ok) {
+  record(it, ok); render(); feedback(ok);
+  sheet(ok, `<div class="row"><div class="grow stack" style="gap:4px">${numCharsHTML(it.item, 'md')}<span style="font-size:14px;font-weight:700">${esc(it.item.fr)}</span></div><button type="button" class="play sm" data-act="say-text" data-t="${esc(it.item.zh)}" data-live="1" aria-label="Écouter">${I.speakerSm}</button></div>`);
+  say(it.item.zh);
+}
+function vNum() {
+  return `<div class="screen c-ambre">
+  <header class="band short"><span class="wm" aria-hidden="true">数</span>
+    <div class="topbar"><button type="button" class="icon-btn" data-act="nav" data-v="home" aria-label="Retour à l'accueil">${I.back}</button></div>
+    <div class="kind"><span class="lbl">Atelier</span><h1>Nombres, prix et dates</h1><p>${numDone()} / ${NUM.LESSONS.length} leçons réussies · 80 % pour débloquer la suivante</p></div>
+  </header>
+  <section class="body">
+    ${NUM.LESSONS.map((L, i) => { const open = numOpen(i), best = S.num.best[L.id];
+      return `<button type="button" class="sit-row c-ambre" data-act="start" data-v="num" data-id="${L.id}" ${open ? '' : 'disabled'}><span class="ic" aria-hidden="true">${L.hanzi}</span><span class="tx"><b>${i + 1}. ${esc(L.nom)}</b><small>${!open ? 'Réussis la leçon précédente pour débloquer' : best === undefined ? 'Nouvelle leçon' : `Meilleur score : ${pct(best, 1)} %`}</small>${open && best !== undefined ? `<span class="bar"><i style="width:${pct(best, 1)}%"></i></span>` : ''}</span>${best >= 0.8 ? `<span style="color:var(--c)">${I.check}</span>` : open ? '' : `<span class="muted">${I.lock}</span>`}</button>`; }).join('')}
+    <p class="note" style="text-align:center">Une fois la première leçon réussie, des nombres reviennent aussi dans ta session du jour.</p>
+  </section>${nav('home')}</div>`;
+}
+
+/* ---------------- Mini-histoires ---------------- */
+const STY_LINES = {};
+STORIES.forEach(st => { STY_LINES[st.id] = st.lignes.map(([sp, w, f]) => Object.assign(lineOf(w, f), { sp })); });
+const storyWords = id => uniq(STY_LINES[id].flatMap(l => l.words));
+const storyOpen = id => storyWords(id).every(learned);
+const storiesOpen = () => STORIES.filter(st => storyOpen(st.id));
+let STY = null;
+function vStories() {
+  return `<div class="screen c-corail">
+  <header class="band short"><span class="wm" aria-hidden="true">读</span>
+    <div class="topbar"><button type="button" class="icon-btn" data-act="nav" data-v="home" aria-label="Retour à l'accueil">${I.back}</button></div>
+    <div class="kind"><span class="lbl">Lecture</span><h1>Mini-histoires</h1><p>Écrites seulement avec des mots que tu connais. Touche un mot pour voir son sens.</p></div>
+  </header>
+  <section class="body">
+    ${STORIES.map(st => { const open = storyOpen(st.id), ws = storyWords(st.id), k = ws.filter(learned).length, done = S.stories[st.id], sit = SIT_BY_ID[st.s];
+      return `<button type="button" class="sit-row c-${sit.couleur}" data-act="story-open" data-id="${st.id}" ${open ? '' : 'disabled'}><span class="ic" aria-hidden="true">${sit.hanzi}</span><span class="tx"><b>${esc(st.titre)}</b><small>${open ? (done ? `Lue · ${done.score} / ${st.questions.length} aux questions` : `${st.lignes.length} phrases · ${st.questions.length} questions`) : `${k} / ${ws.length} mots connus · avec « ${esc(sit.nom)} »`}</small>${open ? '' : `<span class="bar"><i style="width:${pct(k, ws.length)}%"></i></span>`}</span>${done ? `<span style="color:var(--c)">${I.check}</span>` : open ? '' : `<span class="muted">${I.lock}</span>`}</button>`; }).join('')}
+  </section>${nav('home')}</div>`;
+}
+function storyLineHTML(l, i) {
+  const me = l.sp === 'Axel', narr = !l.sp, evie = l.sp === 'Evie';
+  const fr = STY.fr.includes(i);
+  const body = `${sentHTML(l, 'md', 'left' + (me ? ' on-dark' : ''), true)}${fr ? `<span class="fr">${esc(l.f)}</span>` : `<button type="button" class="tr" data-act="story-tr" data-i="${i}">Traduire</button>`}`;
+  if (narr) return `<div class="narr"><div class="grow stack" style="gap:4px">${body}</div><button type="button" class="play sm" data-act="story-say" data-i="${i}" data-live="1" aria-label="Écouter">${I.speakerSm}</button></div>`;
+  return `<div class="msg ${me ? 'me' : ''}">${me ? '' : evie ? `<span class="avatar evie">${teacherSVG('normal', 38)}</span>` : `<span class="avatar" aria-hidden="true" style="background:#586174;font-family:var(--body);font-size:13px">${esc(l.sp.replace('M. ', '')[0])}</span>`}<div class="bubble">${me ? '' : `<span class="spk">${esc(l.sp)}</span>`}${body}<button type="button" class="tr" data-act="story-say" data-i="${i}">${I.speakerSm} Écouter</button></div></div>`;
+}
+function vStory() {
+  const st = STORIES.find(x => x.id === STY.id), lines = STY_LINES[st.id], sit = SIT_BY_ID[st.s];
+  const allShown = STY.shown >= lines.length;
+  const q = st.questions[STY.q];
+  let foot = '';
+  if (!allShown) foot = `<button type="button" class="btn btn-dark" data-act="story-next">Suite ${I.arrow}</button>`;
+  else if (STY.q < st.questions.length) foot = '';
+  else foot = `<button type="button" class="btn btn-primary" data-act="story-finish">Terminer l'histoire ${I.arrow}</button>`;
+  return `<div class="screen no-nav c-${sit.couleur}">
+  <header class="band short"><span class="wm" aria-hidden="true">读</span>
+    <div class="topbar"><button type="button" class="icon-btn" data-act="nav" data-v="stories" aria-label="Retour aux histoires">${I.close}</button><span class="bar"><i style="width:${pct(Math.min(STY.shown, lines.length) + STY.q, lines.length + st.questions.length)}%"></i></span></div>
+    <div class="kind"><span class="lbl">Histoire</span><h1>${esc(st.titre)}</h1><p>Touche un mot pour voir son sens.</p></div>
+  </header>
+  <section class="body"><div class="chat">${lines.slice(0, STY.shown).map(storyLineHTML).join('')}</div>
+    ${allShown && STY.q < st.questions.length ? `<div class="card flat"><span class="lbl-q">Question ${STY.q + 1} / ${st.questions.length}</span><h2>${esc(q.q)}</h2><div class="opts">${q.o.map((o, i) => `<button type="button" class="opt ${STY.ans === undefined ? '' : i === q.a ? 'right' : i === STY.ans ? 'wrong' : 'dim'}" data-act="story-answer" data-i="${i}" ${STY.ans === undefined ? '' : 'disabled'}><span class="letter">${'ABC'[i]}</span><span class="txt">${esc(o)}</span></button>`).join('')}</div>${STY.ans !== undefined ? `<button type="button" class="btn btn-dark btn-sm" data-act="story-q-next">Continuer ${I.arrow}</button>` : ''}</div>` : ''}
+  </section>
+  <div class="foot">${foot}</div></div>`;
+}
+
+/* ---------------- Evie qui réagit, et les badges ---------------- */
+function evieSays(c) {
+  const line = lineOf(c.zh, c.fr);
+  return `<div class="evie-end">${teacherSVG(c.mood, 92)}<button type="button" class="coach-bubble" data-act="say-text" data-t="${esc(line.zh)}" aria-label="Écouter Evie">${sentHTML(line, 'sm', 'left')}<span class="coach-fr">${esc(c.fr)}</span></button></div>`;
+}
+function endLine() {
+  const rate = R.answers ? R.correct / R.answers : 1;
+  if (R.newBadges && R.newBadges.length) return { zh: '太 棒|bàng 了 ！', fr: `Nouveau badge débloqué : « ${BADGES.find(b => b.id === R.newBadges[0]).nom} » !`, mood: 'happy' };
+  if (R.kind === 'num' && R.numPass) return { zh: '很 好 ！', fr: `${pct(R.correct, R.answers)} % : leçon réussie, la suivante est débloquée !`, mood: 'happy' };
+  if (R.answers >= 5 && rate >= 0.9) return { zh: '太 棒|bàng 了 ！', fr: `${pct(R.correct, R.answers)} % de bonnes réponses, excellent !`, mood: 'happy' };
+  if ((R.bestCombo || 0) >= 8) return { zh: '你 很 棒|bàng ！', fr: `Une série de ${R.bestCombo} bonnes réponses d'affilée !`, mood: 'happy' };
+  if (R.answers >= 5 && rate < 0.6) return { zh: '没关系|méi_guān_xi ， 慢慢|màn_màn 来|lái 。', fr: "Ce n'est pas grave. Les mots ratés vont revenir, et ils finiront par rester.", mood: 'normal' };
+  if (R.newWords.length) return { zh: '很 好 ！', fr: `${R.newWords.length} nouveau${R.newWords.length > 1 ? 'x' : ''} mot${R.newWords.length > 1 ? 's' : ''} aujourd'hui. Bien joué !`, mood: 'happy' };
+  return { zh: '很 好 ！ 明天 见 ！', fr: 'Bien joué ! On se revoit demain ?', mood: 'happy' };
+}
+function resultLine(happy) {
+  if (R.kind === 'placement') return { zh: '你好 ！ 我们 开始|kāi_shǐ 吧 ！', fr: 'Parfait, je sais où tu en es. On commence ?', mood: 'happy' };
+  return happy ? { zh: '你 很 棒|bàng ！', fr: R.kind === 'exam' ? 'Palier validé, je suis fière de toi !' : 'Test réussi, je savais que tu pouvais le faire !', mood: 'happy' }
+    : { zh: '没关系|méi_guān_xi ， 加油|jiā_yóu ！', fr: 'Pas grave : on révise les mots ratés et tu le retentes.', mood: 'normal' };
+}
+const BADGES = [
+  { id: 'first', hz: '初', nom: 'Premier pas', desc: 'Terminer une première session', ok: () => Object.values(S.days).some(d => d.s > 0) },
+  { id: 'streak3', hz: '火', nom: '3 jours', desc: '3 jours d\'affilée', ok: () => streak() >= 3 },
+  { id: 'streak7', hz: '周', nom: 'Une semaine', desc: '7 jours d\'affilée', ok: () => streak() >= 7 },
+  { id: 'streak30', hz: '恒', nom: 'Un mois', desc: '30 jours d\'affilée', ok: () => streak() >= 30 },
+  { id: 'words25', hz: '词', nom: '25 mots', desc: 'Apprendre 25 mots', ok: () => learnedWords().length >= 25 },
+  { id: 'words100', hz: '百', nom: '100 mots', desc: 'Apprendre 100 mots', ok: () => learnedWords().length >= 100 },
+  { id: 'wordsAll', hz: '全', nom: 'Tout le palier', desc: `Apprendre les ${WORD_LIST.length} mots du palier 1`, ok: () => WORD_LIST.every(w => learned(w.id)) },
+  { id: 'sit1', hz: '门', nom: 'Première situation', desc: 'Réussir un test de situation', ok: () => SITUATIONS.some(passed) },
+  { id: 'sit8', hz: '路', nom: 'Toutes les situations', desc: 'Valider les 8 situations', ok: () => allPassed() },
+  { id: 'exam', hz: '冠', nom: 'Survie validée', desc: 'Réussir l\'examen du palier 1', ok: () => !!(S.exam && S.exam.passed) },
+  { id: 'perfect', hz: '满', nom: 'Sans faute', desc: 'Une session parfaite (au moins 10 réponses)', ok: () => (S.stats.perfect || 0) > 0 },
+  { id: 'combo10', hz: '连', nom: 'Série de 10', desc: '10 bonnes réponses d\'affilée', ok: () => (S.stats.bestCombo || 0) >= 10 },
+  { id: 'speak10', hz: '说', nom: 'Bavard', desc: '10 phrases bien prononcées', ok: () => (S.stats.spoken || 0) >= 10 },
+  { id: 'story1', hz: '读', nom: 'Lecteur', desc: 'Lire une première histoire', ok: () => Object.keys(S.stories || {}).length >= 1 },
+  { id: 'storyAll', hz: '书', nom: 'Bibliothèque', desc: 'Lire toutes les histoires', ok: () => STORIES.every(st => (S.stories || {})[st.id]) },
+  { id: 'num4', hz: '数', nom: 'Calculateur', desc: 'Réussir 4 leçons de nombres', ok: () => numDone() >= 4 },
+  { id: 'numAll', hz: '算', nom: 'As des chiffres', desc: 'Réussir tout l\'atelier des nombres', ok: () => numDone() >= NUM.LESSONS.length },
+  { id: 'xp1000', hz: '星', nom: '1 000 XP', desc: 'Gagner 1 000 XP', ok: () => S.xp >= 1000 }
+];
+function checkBadges() {
+  S.badges = S.badges || {}; S.stats = S.stats || {};
+  const won = [];
+  BADGES.forEach(b => { if (!S.badges[b.id]) { let ok = false; try { ok = b.ok(); } catch (e) { /* ignoré */ } if (ok) { S.badges[b.id] = dk(); won.push(b.id); } } });
+  return won;
+}
+function badgesWon(ids) {
+  if (!ids || !ids.length) return '';
+  return `<div class="card flat badge-won"><span style="font-size:13px;font-weight:800">Nouveau${ids.length > 1 ? 'x' : ''} badge${ids.length > 1 ? 's' : ''} !</span><div class="badges">${ids.map(id => { const b = BADGES.find(x => x.id === id); return `<div class="bdg on"><span class="bs" aria-hidden="true">${b.hz}</span><b>${esc(b.nom)}</b></div>`; }).join('')}</div></div>`;
+}
+function badgesGrid() {
+  return `<div class="badges">${BADGES.map(b => { const on = S.badges && S.badges[b.id]; return `<div class="bdg ${on ? 'on' : ''}" title="${esc(b.desc)}"><span class="bs" aria-hidden="true">${b.hz}</span><b>${esc(b.nom)}</b><small>${on ? 'Obtenu' : esc(b.desc)}</small></div>`; }).join('')}</div>`;
+}
 
 /* ---------------- Fenêtres et messages ---------------- */
 let toastTimer = null;
@@ -1365,6 +1670,33 @@ const ACT = {
   'say-word': el => sayWord(el.dataset.w, !!el.dataset.slow),
   'say-sent': el => saySent(el.dataset.id, !!el.dataset.slow),
   'say-text': el => say(el.dataset.t, !!el.dataset.slow),
+  peek: el => showPeek(el),
+  fav: el => { toggleFav(el.dataset.w); const pk = document.getElementById('peek'); if (view === 'lex') { const l = document.getElementById('lex-list'); if (l) l.innerHTML = lexListHTML(); } if (pk) { const fav = S.favs.includes(el.dataset.w); el.innerHTML = fav ? I.starOn : I.starOff; el.setAttribute('aria-pressed', fav); } toast((S.favs || []).includes(el.dataset.w) ? 'Ajouté aux favoris.' : 'Retiré des favoris.'); },
+  'lex-filter': el => { lexF = el.dataset.v; lexOpen = null; render(); },
+  'lex-open': el => { lexOpen = lexOpen === el.dataset.w ? null : el.dataset.w; const l = document.getElementById('lex-list'); if (l) l.innerHTML = lexListHTML(); if (lexOpen) sayWord(lexOpen); },
+  'fav-review': () => startRun('express', { ws: shuffle((S.favs || []).filter(learned)).slice(0, 8) }),
+  'lex-anki': () => {
+    const tsv = WORD_LIST.filter(w => learned(w.id)).map(w => `${w.z}\t${w.sy.join(' ')}\t${w.f}`).join('\n');
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(tsv).then(() => toast(`${learnedWords().length} mots copiés. Colle-les dans un fichier texte pour Anki.`), () => toast('Copie impossible sur cet appareil.'));
+    else toast('Copie impossible sur cet appareil.');
+  },
+  'num-check': () => { const it = cur(), inp = document.getElementById('num-input'); if (!inp || answered(it)) return; const v = inp.value.replace(/[^\d]/g, ''); if (!v) return; it.ans = v; it.ok = +v === numValue(it.item); numFeedback(it, it.ok); },
+  'num-build-check': () => { const it = cur(); const got = it.picked.map(k => it.tiles.find(t => t.k === k).z).join(''); it.ans = got; it.ok = got === it.item.zh || got === it.item.zh.replace(/^两/, '二'); numFeedback(it, it.ok); },
+  'story-open': el => { STY = { id: el.dataset.id, shown: 1, fr: [], q: 0, score: 0, ans: undefined, start: Date.now() }; view = 'story'; render(true); say(STY_LINES[STY.id][0].zh); },
+  'story-next': () => { const lines = STY_LINES[STY.id]; if (STY.shown < lines.length) { STY.shown++; render(); say(lines[STY.shown - 1].zh); window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }); } },
+  'story-tr': el => { STY.fr.push(+el.dataset.i); render(); },
+  'story-say': el => say(STY_LINES[STY.id][+el.dataset.i].zh),
+  'story-answer': el => { const st = STORIES.find(x => x.id === STY.id), q = st.questions[STY.q], i = +el.dataset.i; STY.ans = i; const ok = i === q.a; if (ok) STY.score++; const d = today(); d.a++; if (ok) d.c++; addXP(ok ? 5 : 1); feedback(ok); save(); render(); },
+  'story-q-next': () => { STY.q++; STY.ans = undefined; render(); window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }); },
+  'story-finish': () => {
+    const first = !S.stories[STY.id];
+    S.stories[STY.id] = { date: dk(), score: Math.max(STY.score, (S.stories[STY.id] || {}).score || 0) };
+    if (first) { addXP(20); today().s++; }
+    today().t += Math.max(1, Math.round((Date.now() - STY.start) / MIN));
+    const won = checkBadges(); save(); SFX.play('done');
+    toast(first ? `Histoire terminée : +20 XP${won.length ? ' · nouveau badge !' : ''}` : 'Histoire relue, bravo !');
+    STY = null; go('stories');
+  },
   learned: () => {
     const it = cur();
     if (!learned(it.w)) { introduce(it.w); R.newWords.push(it.w); today().n++; addXP(10); save(); }
@@ -1420,6 +1752,7 @@ const ACT = {
   'modal-cancel': () => closeModal()
 };
 document.addEventListener('click', e => {
+  if (document.getElementById('peek') && !e.target.closest('#peek') && !e.target.closest('.pk')) closePeek();
   const el = e.target.closest('[data-act]'); if (!el || el.disabled) return;
   const f = ACT[el.dataset.act]; if (f) { e.preventDefault(); f(el, e); }
 });
@@ -1433,9 +1766,18 @@ document.addEventListener('change', e => {
   if (k === 'sounds') { S.settings.sounds = el.checked; if (el.checked) SFX.play('ok'); }
   save();
 });
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('modal')) closeModal(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { if (document.getElementById('modal')) closeModal(); closePeek(); }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('pk')) { e.preventDefault(); e.target.click(); }
+  if (e.key === 'Enter' && e.target.id === 'num-input') { e.preventDefault(); const b = document.querySelector('[data-act="num-check"]'); if (b) b.click(); }
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'lex-search') { lexQ = e.target.value; const l = document.getElementById('lex-list'); if (l) l.innerHTML = lexListHTML(); }
+  if (e.target.id === 'num-input') { const b = document.querySelector('[data-act="num-check"]'); if (b) b.disabled = !e.target.value.trim(); }
+});
 
 /* ---------------- Démarrage ---------------- */
+checkBadges(); save();
 view = S.onboard ? 'home' : 'welcome';
 render(true);
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {

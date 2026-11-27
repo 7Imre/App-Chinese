@@ -676,3 +676,111 @@ const DIALOGUES = {
       { pnj: ["我 也 喜欢 看 电影 ！", "Moi aussi, j'aime les films !"], choix: [{ w: "真的 吗 ？ 太 好 了 ！", f: "C'est vrai ? Super !", ok: true }, { ref: "s6p12" }, { ref: "s3p9" }] }
     ] }
 };
+
+/* Mini-histoires : uniquement avec des mots du VOCAB (vérifié par le script de contrôle).
+   Une histoire s'ouvre quand tous ses mots sont appris. Lignes : [qui parle ('' = récit), mots, sens]. */
+const STORIES = [
+  { id: "h1", titre: "Le premier cours", s: "s1", lignes: [
+      ["", "Axel 是 法国 人 。", "Axel est français."],
+      ["", "他 学习 中文 。", "Il apprend le chinois."],
+      ["", "Evie 是 他 的 中文 老师 。", "Evie est sa professeure de chinois."],
+      ["Evie", "你好 ！ 你 叫 什么 名字 ？", "Bonjour ! Comment tu t'appelles ?"],
+      ["Axel", "我 叫 Axel 。 很 高兴 认识 你 ！", "Je m'appelle Axel. Ravi de te connaître !"],
+      ["Evie", "你 是 哪 国 人 ？", "Tu es de quel pays ?"],
+      ["Axel", "我 是 法国 人 。 我 在 法国 工作 。", "Je suis français. Je travaille en France."],
+      ["Evie", "你 的 中文 很 好 ！", "Ton chinois est très bon !"],
+      ["Axel", "谢谢 ！ 我 的 中文 不 太 好 。", "Merci ! Mon chinois n'est pas très bon."]
+    ], questions: [
+      { q: "Qui est Evie ?", o: ["La professeure de chinois d'Axel", "Une collègue d'Axel", "Une serveuse"], a: 0 },
+      { q: "Où travaille Axel ?", o: ["En Chine", "En France", "Chez Evie"], a: 1 }
+    ] },
+  { id: "h2", titre: "Au café", s: "s2", lignes: [
+      ["", "Axel 要 喝 咖啡 。 Evie 也 要 喝 。", "Axel veut boire un café. Evie aussi a soif."],
+      ["Serveur", "你好 ！ 你 要 喝 什么 ？", "Bonjour ! Qu'est-ce que vous voulez boire ?"],
+      ["Axel", "我 要 一 杯 咖啡 。", "Je voudrais un café."],
+      ["Evie", "我 不 喝 咖啡 ， 我 要 一 杯 茶 。", "Je ne bois pas de café, je voudrais un thé."],
+      ["Serveur", "好 ！ 还 要 别的 吗 ？", "D'accord ! Autre chose ?"],
+      ["Evie", "我 要 一 碗 米饭 。 不 要 辣 ！", "Je voudrais un bol de riz. Pas épicé !"],
+      ["Axel", "我 不 吃 肉 。 有 菜单 吗 ？", "Je ne mange pas de viande. Vous avez un menu ?"],
+      ["", "米饭 很 好吃 。", "Le riz est très bon."],
+      ["Axel", "买单 ！ 可以 刷卡 吗 ？", "L'addition ! Je peux payer par carte ?"]
+    ], questions: [
+      { q: "Que boit Evie ?", o: ["Du café", "De l'eau", "Du thé"], a: 2 },
+      { q: "Que demande Evie pour son riz ?", o: ["Qu'il ne soit pas épicé", "Avec de la viande", "À emporter"], a: 0 }
+    ] },
+  { id: "h3", titre: "Au marché", s: "s3", lignes: [
+      ["", "Axel 想 买 一 个 袋子 。", "Axel veut acheter un sac."],
+      ["Vendeuse", "你好 ！ 这个 袋子 很 好 。", "Bonjour ! Ce sac est très bien."],
+      ["Axel", "多少 钱 ？", "C'est combien ?"],
+      ["Vendeuse", "三 十 块 。", "Trente yuans."],
+      ["Axel", "太 贵 了 ！ 便宜 一点 吧 。", "C'est trop cher ! Un peu moins cher ?"],
+      ["Vendeuse", "那个 小 一点 ， 十 块 。", "Celui-là est un peu plus petit : dix yuans."],
+      ["Axel", "好 ， 我 买 那个 。 可以 用 微信 支付 吗 ？", "D'accord, je prends celui-là. Je peux payer avec WeChat ?"],
+      ["Vendeuse", "可以 ！ 谢谢 ！", "Oui ! Merci !"]
+    ], questions: [
+      { q: "Combien coûte le premier sac ?", o: ["10 yuans", "30 yuans", "3 yuans"], a: 1 },
+      { q: "Comment Axel paie-t-il ?", o: ["Avec WeChat", "En liquide", "Par carte"], a: 0 }
+    ] },
+  { id: "h4", titre: "Vers l'aéroport", s: "s4", lignes: [
+      ["", "Axel 要 去 北京 。", "Axel doit aller à Pékin."],
+      ["", "他 坐 地铁 去 机场 。", "Il va à l'aéroport en métro."],
+      ["Axel", "到 机场 一 张 票 多少 钱 ？", "Combien coûte un billet jusqu'à l'aéroport ?"],
+      ["Agent", "十 块 。", "Dix yuans."],
+      ["Axel", "要 多 长 时间 ？", "Ça prend combien de temps ?"],
+      ["Agent", "四 十 分钟 。 在 下 一 站 换车 。", "Quarante minutes. Changez à la prochaine station."],
+      ["", "火车 十 点 出发 。", "Le train part à dix heures."],
+      ["Axel", "我 没有 时间 了 ！ 我 打车 吧 。", "Je n'ai plus le temps ! Je vais prendre un taxi."]
+    ], questions: [
+      { q: "Combien de temps dure le trajet en métro ?", o: ["10 minutes", "4 heures", "40 minutes"], a: 2 },
+      { q: "Que décide Axel à la fin ?", o: ["Prendre un taxi", "Rester à la gare", "Prendre le train suivant"], a: 0 }
+    ] },
+  { id: "h5", titre: "Perdu à Pékin", s: "s5", lignes: [
+      ["", "Axel 在 北京 。 他 迷路 了 。", "Axel est à Pékin. Il s'est perdu."],
+      ["Axel", "请问 ， 你 能 帮 我 吗 ？", "Excusez-moi, vous pouvez m'aider ?"],
+      ["Passant", "你 找 什么 地方 ？", "Quel endroit cherches-tu ?"],
+      ["Axel", "我 找 酒店 。 我 不 知道 怎么 走 。", "Je cherche l'hôtel. Je ne sais pas comment y aller."],
+      ["Passant", "一直 走 ， 然后 往 左 拐 。", "Va tout droit, puis tourne à gauche."],
+      ["Axel", "远 不|bu 远 ？", "C'est loin ?"],
+      ["Passant", "不 远 ， 很 近 。 酒店 在 银行 前面 。", "Pas loin, c'est tout près. L'hôtel est devant la banque."],
+      ["Axel", "谢谢 你 ！", "Merci beaucoup !"]
+    ], questions: [
+      { q: "Que cherche Axel ?", o: ["La banque", "Son hôtel", "Le métro"], a: 1 },
+      { q: "Où se trouve l'hôtel ?", o: ["Devant la banque", "À côté du métro", "Très loin"], a: 0 }
+    ] },
+  { id: "h6", titre: "Un rendez-vous", s: "s6", lignes: [
+      ["Evie", "Axel ， 你 明天 有空 吗 ？", "Axel, tu es libre demain ?"],
+      ["Axel", "对不起 ， 我 明天 很 忙 。 我 今天 晚上 有空 。", "Désolé, demain je suis très occupé. Ce soir, je suis libre."],
+      ["Evie", "好 ， 我们 七 点 见 吧 ！", "D'accord, on se voit à sept heures !"],
+      ["", "晚上 七 点 半 ， Axel 到 了 。", "À sept heures et demie, Axel arrive."],
+      ["Axel", "对不起 ， 我 迟到 了 ！", "Désolé, je suis en retard !"],
+      ["Evie", "没问题 ！", "Pas de problème !"]
+    ], questions: [
+      { q: "Quand Axel est-il libre ?", o: ["Demain", "Ce soir", "La semaine prochaine"], a: 1 },
+      { q: "À quelle heure arrive Axel ?", o: ["7 h", "8 h", "7 h 30"], a: 2 }
+    ] },
+  { id: "h7", titre: "Le salon professionnel", s: "s7", lignes: [
+      ["", "Axel 在 一 家 食品 公司 工作 。 他 是 销售 助理 。", "Axel travaille dans une entreprise agroalimentaire. Il est assistant commercial."],
+      ["M. Li", "您 好 ， 我 是 李|lǐ 经理 。", "Bonjour, je suis M. Li, directeur."],
+      ["Axel", "您 好 ！ 这 是 我 的 名片 。", "Bonjour ! Voici ma carte de visite."],
+      ["Axel", "这 是 我们 的 产品 。 在 法国 很 受欢迎 。", "Voici nos produits. Ils sont très appréciés en France."],
+      ["M. Li", "很 好 ！ 价格 是 多少 ？", "Très bien ! Quel est le prix ?"],
+      ["Axel", "一 个 十 块 。", "Dix yuans pièce."],
+      ["M. Li", "太 贵 了 。 我们 可以 谈 一|yi 谈 吗 ？", "C'est trop cher. On peut en discuter ?"],
+      ["Axel", "没问题 ！ 我 给 您 发 邮件 。", "Pas de problème ! Je vous envoie un e-mail."]
+    ], questions: [
+      { q: "Quel est le métier d'Axel ?", o: ["Directeur", "Assistant commercial", "Professeur"], a: 1 },
+      { q: "Que pense M. Li du prix ?", o: ["Il le trouve trop cher", "Il le trouve bon marché", "Il ne dit rien"], a: 0 }
+    ] },
+  { id: "h8", titre: "Le week-end", s: "s8", lignes: [
+      ["", "周末 ， Axel 不 工作 。", "Le week-end, Axel ne travaille pas."],
+      ["", "他 和 Evie 看 电影 。", "Il va voir un film avec Evie."],
+      ["Evie", "这个 电影 怎么样 ？", "Il est comment, ce film ?"],
+      ["Axel", "还 不错 ！ 你 喜欢 吗 ？", "Pas mal ! Tu aimes ?"],
+      ["Evie", "我 很 喜欢 ！ 你 去 过 中国 吗 ？", "J'adore ! Tu es déjà allé en Chine ?"],
+      ["Axel", "没有 。 我 很 想 去 中国 ！", "Non. J'ai très envie d'aller en Chine !"],
+      ["Evie", "真的 吗 ？ 太 好 了 ！", "C'est vrai ? Super !"]
+    ], questions: [
+      { q: "Que font Axel et Evie ce week-end ?", o: ["Ils travaillent", "Ils regardent un film", "Ils vont en Chine"], a: 1 },
+      { q: "Axel est-il déjà allé en Chine ?", o: ["Oui, à Pékin", "Oui, souvent", "Non, mais il en a envie"], a: 2 }
+    ] }
+];

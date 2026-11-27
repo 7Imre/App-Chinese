@@ -9,6 +9,7 @@ Appli perso pour apprendre le chinois du quotidien (caractères simplifiés, pin
 - Prononciation : lecture à voix haute avec reconnaissance vocale, courbe des tons au micro, enregistre-toi et compare.
 - Session du jour, mode libre sans limite, révision express, écoute mains libres.
 - Sur l'accueil, Evie 老师 (portrait illustré) donne un message de motivation adapté à la progression, en chinois avec pinyin et traduction.
+- Toucher un mot pour voir son sens, onglet Lexique (recherche, favoris, copie pour Anki), atelier Nombres et dates (`v2/numbers.js`), 8 mini-histoires (`STORIES` dans `v2/data.js`), badges, rappels calendrier (`rappels/`).
 - Évaluations : test de positionnement, test de fin de situation (8/10 pour débloquer la suite), examen de palier (75 %), bilan de la semaine.
 - Répétition espacée, XP, niveaux, jours d'affilée, calendrier de régularité.
 

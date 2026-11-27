@@ -1,0 +1,21 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//Xue//Rappel//FR
+CALSCALE:GREGORIAN
+METHOD:PUBLISH
+BEGIN:VEVENT
+UID:xue-rappel-1830@7imre.github.io
+DTSTAMP:20261127T000000Z
+DTSTART:20261128T183000
+DURATION:PT10M
+RRULE:FREQ=DAILY
+SUMMARY:Xué · 10 min de chinois avec Evie 老师
+DESCRIPTION:Ta session du jour t'attend : https://7imre.github.io/App-Chinese/
+URL:https://7imre.github.io/App-Chinese/
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Xué · ta session de chinois
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+END:VCALENDAR
