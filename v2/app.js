@@ -3,7 +3,7 @@
    Toute la progression est gardée sur l'appareil (localStorage). */
 
 const KEY = 'xue-v1';
-const VERSION = '2.2.1';
+const VERSION = '2.3.0';
 const MIN = 60e3, HOUR = 36e5, DAY = 864e5;
 const LEVEL_XP = 300;
 const app = document.getElementById('app');
@@ -47,10 +47,23 @@ const I = {
   starOn: '<svg width="20" height="20" viewBox="0 0 24 24" fill="#F5B93D" stroke="#D18A00" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l2.8 6 6.6.7-5 4.5 1.4 6.5L12 17.2l-5.8 3.3 1.4-6.5-5-4.5 6.6-.7z"/></svg>',
   starOff: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#9AA3B5" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l2.8 6 6.6.7-5 4.5 1.4 6.5L12 17.2l-5.8 3.3 1.4-6.5-5-4.5 6.6-.7z"/></svg>',
   cal: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  gear: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  download: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>',
+  upload: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20V9M7 14l5-5 5 5M5 4h14"/></svg>',
   next: '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 5v14l10-7z"/><rect x="16" y="5" width="3" height="14" rx="1"/></svg>'
 };
 
 /* ---------------- Affichage du chinois ---------------- */
+/* Deux 3e tons de suite : le premier se prononce comme un 2e ton (你好 s'écrit nǐ hǎo et se dit ní hǎo).
+   On garde le pinyin écrit, comme dans les dictionnaires, et on signale la syllabe qui change. */
+function markSandhi(list, syl) {
+  for (let i = 0; i < list.length - 1; i++) {
+    const a = syl(list[i]), b = syl(list[i + 1]);
+    if (a && b && toneOf(a) === 3 && toneOf(b) === 3) list[i].sandhi = true;
+  }
+  return list;
+}
+const SANDHI_TIP = 'se prononce comme un 2e ton, car un 3e ton suit';
 function charsOf(toks) {
   const out = [];
   toks.forEach((t, g) => {
@@ -58,12 +71,12 @@ function charsOf(toks) {
     else if (t.lat) out.push({ hz: t.z, py: '', lat: true, g });
     else [...t.z].forEach((c, i) => out.push({ hz: c, py: (t.sy || [])[i] || '', w: t.w, g }));
   });
-  return out;
+  return markSandhi(out, c => (c.punct || c.lat ? null : c.py));
 }
 function tkHTML(c) {
   if (c.punct) return `<span class="tk punct"><span class="py">&nbsp;</span><span class="hz">${esc(c.hz)}</span></span>`;
   if (c.blank) return `<span class="tk blank"><span class="py">&nbsp;</span><span class="hz">${c.fill ? esc(c.fill) : '&nbsp;'}</span></span>`;
-  return `<span class="tk${c.lat ? ' lat' : ''}${c.cls ? ' ' + c.cls : ''}"><span class="py t${c.lat ? 5 : toneOf(c.py)}">${c.py ? esc(c.py) : '&nbsp;'}</span><span class="hz">${esc(c.hz)}</span></span>`;
+  return `<span class="tk${c.lat ? ' lat' : ''}${c.cls ? ' ' + c.cls : ''}"><span class="py t${c.lat ? 5 : toneOf(c.py)}${c.sandhi ? ' sandhi' : ''}"${c.sandhi ? ` title="${esc(c.py)} ${SANDHI_TIP}"` : ''}>${c.py ? esc(c.py) : '&nbsp;'}</span><span class="hz">${esc(c.hz)}</span></span>`;
 }
 function charsHTML(chars, size = 'lg', cls = '', peek = false) {
   // un mot ne se coupe jamais en fin de ligne, et la ponctuation reste collée au mot qui la précède
@@ -80,10 +93,10 @@ function charsHTML(chars, size = 'lg', cls = '', peek = false) {
   }).join('')}</div>`;
 }
 const sentHTML = (st, size, cls, peek) => charsHTML(charsOf(st.toks), size || sizeFor(st), cls, peek);
-const wordChars = w => [...w.z].map((c, i) => ({ hz: c, py: w.sy[i] }));
+const wordChars = w => markSandhi([...w.z].map((c, i) => ({ hz: c, py: w.sy[i] })), c => c.py);
 const wordHTML = (w, size = 'xl', cls = '') => charsHTML(wordChars(w), size, cls);
 function sizeFor(st) { const n = charsOf(st.toks).filter(c => !c.punct).length; return n <= 6 ? 'xl' : n <= 9 ? 'lg' : 'md'; }
-const pyLine = sy => sy.map(s => `<span class="t${toneOf(s)}">${esc(s)}</span>`).join(' ');
+const pyLine = sy => markSandhi(sy.map(s => ({ s })), x => x.s).map(x => `<span class="t${toneOf(x.s)}${x.sandhi ? ' sandhi' : ''}"${x.sandhi ? ` title="${esc(x.s)} ${SANDHI_TIP}"` : ''}>${esc(x.s)}</span>`).join(' ');
 const TONE_A = { 1: 'ā', 2: 'á', 3: 'ǎ', 4: 'à', 5: 'a' };
 const TONE_NAME = { 1: '1er ton', 2: '2e ton', 3: '3e ton', 4: '4e ton', 5: 'ton neutre' };
 const SIT_BY_ID = Object.fromEntries(SITUATIONS.map(s => [s.id, s]));
@@ -93,7 +106,7 @@ const frTokens = f => f.replace(/[«»"()]/g, ' ').split(/\s+/).map(t => t.repla
 
 /* ---------------- État ---------------- */
 function fresh() {
-  return { v: 2, name: 'Axel', created: dk(), onboard: false, placement: null, cards: {}, sits: {}, exam: null, xp: 0, days: {}, settings: { rate: 0.85, voice: '', frVoice: '', sounds: true, speak: true, micOffUntil: 0 }, favs: [], badges: {}, stories: {}, num: { best: {} }, stats: { spoken: 0, perfect: 0, bestCombo: 0 } };
+  return { v: 2, name: 'Axel', created: dk(), onboard: false, placement: null, cards: {}, sits: {}, exam: null, xp: 0, days: {}, settings: { rate: 0.85, voice: '', frVoice: '', sounds: true, speak: true, micOffUntil: 0, theme: 'auto' }, favs: [], badges: {}, stories: {}, num: { best: {} }, stats: { spoken: 0, perfect: 0, bestCombo: 0 } };
 }
 function migrate(s) {
   if (s.v === 1) { // version 1 : on apprenait des phrases → on reprend leurs mots
@@ -115,6 +128,15 @@ let S = load();
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { toast("Impossible d'enregistrer ta progression sur cet appareil."); } }
 try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) { /* ignoré */ }
 save();
+/* Thème clair ou sombre : « auto » suit le réglage du téléphone */
+const DARK_Q = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+function applyTheme() {
+  const t = S.settings.theme || 'auto';
+  const dark = t === 'dark' || (t === 'auto' && !!DARK_Q && DARK_Q.matches);
+  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+}
+applyTheme();
+if (DARK_Q) { const f = () => { if ((S.settings.theme || 'auto') === 'auto') applyTheme(); }; if (DARK_Q.addEventListener) DARK_Q.addEventListener('change', f); else if (DARK_Q.addListener) DARK_Q.addListener(f); }
 function today() { const k = dk(); return S.days[k] || (S.days[k] = { s: 0, a: 0, c: 0, xp: 0, n: 0, t: 0, l: 0, miss: {} }); }
 
 const level = () => 1 + Math.floor(S.xp / LEVEL_XP);
@@ -227,7 +249,7 @@ const SFX = {
 };
 
 /* ---------------- Fabrication des exercices ---------------- */
-const SKILL = { meaning: 'Vocabulaire', pickword: 'Vocabulaire', pairs: 'Vocabulaire', hearword: 'Écoute', hear: 'Écoute', cloze: 'Lecture', tofr: 'Lecture', tozh: 'Construction', dturn: 'Dialogue', speak: 'Prononciation', curve: 'Prononciation', tone: 'Tons' };
+const SKILL = { typepy: 'Écriture', meaning: 'Vocabulaire', pickword: 'Vocabulaire', pairs: 'Vocabulaire', hearword: 'Écoute', hear: 'Écoute', cloze: 'Lecture', tofr: 'Lecture', tozh: 'Construction', dturn: 'Dialogue', speak: 'Prononciation', curve: 'Prononciation', tone: 'Tons' };
 function wordOpts(w, n = 4, mode) {
   const W0 = WORDS[w];
   const pool = shuffle(learnedWords().filter(x => x !== w)).concat(shuffle(WORD_LIST.map(x => x.id).filter(x => x !== w)));
@@ -271,14 +293,19 @@ function wordItem(w, pool) {
   const st = sts[0], stF = sts.find(goodForTofr);
   let types;
   if (c.iv < 1) types = ['meaning', 'pickword', 'hearword'];
-  else if (c.iv < 4) types = ['cloze', 'pickword', 'hearword', 'meaning', 'tofr'];
-  else types = ['cloze', 'tozh', 'tofr', 'hear', 'cloze'];
+  else if (c.iv < 4) types = ['cloze', 'pickword', 'hearword', 'meaning', 'tofr', 'typepy'];
+  else types = ['cloze', 'tozh', 'tofr', 'hear', 'cloze', 'typepy'];
   if (pool) types = types.filter(t => pool.includes(t)).length ? types.filter(t => pool.includes(t)) : pool;
   const okTypes = types.filter(t => (t === 'cloze' || t === 'tozh' || t === 'hear') ? !!st : t === 'tofr' ? !!stF : true);
   const t = pick(okTypes.length ? okTypes : ['meaning', 'pickword']);
+  if (t === 'typepy') return mk('typepy', { w });
   if (t === 'cloze' || t === 'tozh' || t === 'hear') return mk(t, { w, sid: st.id });
   if (t === 'tofr') return mk(t, { w, sid: stF.id });
   return mk(t, { w });
+}
+function typepyItem() {
+  const pool = learnedWords().filter(w => (S.cards[w] || {}).iv >= 1 && ![...WORDS[w].z].some(c => /[A-Za-z]/.test(c)));
+  const w = pick(pool); return w ? mk('typepy', { w }) : null;
 }
 function sentenceItem(types = ['tozh', 'tofr', 'hear'], filter) {
   const pool = shuffle(usableSents().filter(st => st.content.length >= 2 && (!filter || filter(st))));
@@ -293,7 +320,8 @@ function pairsItem(ws) {
   if (clean.length < 3) return null;
   return { t: 'pairs', ws: clean, left: shuffle(clean), right: shuffle(clean), done: [], sel: null, wrong: null, errs: {}, skill: 'Vocabulaire' };
 }
-function toneCandidates() { return WORD_LIST.filter(w => learned(w.id) && w.sy.length === 2 && ![...w.z].some(c => /[A-Za-z]/.test(c))); }
+// Pas de mot « 3e ton + 3e ton » ici : on l'entendrait 2-3 alors qu'il s'écrit 3-3.
+function toneCandidates() { return WORD_LIST.filter(w => learned(w.id) && w.sy.length === 2 && ![...w.z].some(c => /[A-Za-z]/.test(c)) && !(toneOf(w.sy[0]) === 3 && toneOf(w.sy[1]) === 3)); }
 function toneItem() {
   const pool = toneCandidates(); if (!pool.length) return null;
   const w = pick(pool), correct = w.sy.map(toneOf).join('-');
@@ -334,6 +362,7 @@ function dailyQueue(opts = {}) {
     q.push({ t: 'lesson-check', words: fresh });
   }
   for (let i = 0; i < 2; i++) push(q, sentenceItem());
+  if (!q.some(x => x.t === 'typepy')) push(q, typepyItem());
   if (tones[1]) q.push(tones[1]);
   if (PRON.enabled()) { push(q, speakItem()); if (PRON.mic && Math.random() < 0.6) push(q, curveItem()); }
   const passedSits = SITUATIONS.filter(passed);
@@ -660,7 +689,7 @@ function teacherSVG(mood = 'normal', size = 84) {
     <ellipse cx="50" cy="47" rx="18" ry="21" fill="#F6DCCB"/>
     <ellipse cx="38.5" cy="55" rx="3.6" ry="2.1" fill="#F2A7A7" fill-opacity=".55"/><ellipse cx="61.5" cy="55" rx="3.6" ry="2.1" fill="#F2A7A7" fill-opacity=".55"/>
     <path d="M37.5 42.6 q4.5 -2.4 9 -.2 M53.5 42.4 q4.5 -2.2 9 .2" fill="none" stroke="#5A3E33" stroke-width="1.5" stroke-linecap="round"/>
-    ${eyes}
+    <g class="eyes">${eyes}</g>
     <path d="M50.4 50.5 q-1.6 3.8 .9 4.6" fill="none" stroke="#D9A58E" stroke-width="1.2" stroke-linecap="round"/>
     ${mouth}
     <path d="M31 41 C30 24 40 17 50 17 C60 17 70 24 69 41 C66 31 58 27 51.2 26 L50 22.5 L48.8 26 C42 27 34 31 31 41 Z" fill="#3B2A22"/>
@@ -686,6 +715,7 @@ function coachLines() {
   if (cur0 && testReady(cur0)) add('加油|jiā_yóu ！', `Tu es prêt pour le test de « ${cur0.nom} ». Je crois en toi !`, 'happy');
   if (!t.s && st > 0 && h >= 18) add('别|bié 忘|wàng 了 ！', `N'oublie pas ta session : ta série de ${st} jour${st > 1 ? 's' : ''} est en jeu.`);
   if (due >= 5) add('我们 复习|fù_xí 吧 。', `Révisons : ${due} mots t'attendent avant de les oublier.`);
+  if (nl >= 20 && (!S.lastBackup || Date.now() - S.lastBackup > 30 * DAY)) add('别|bié 忘|wàng 了 ！', "Pense à exporter ta sauvegarde, dans Réglages : tes progrès seront à l'abri si tu changes de téléphone.");
   if (h >= 23 || h < 5) add('很 晚|wǎn 了 ， 早点|zǎo_diǎn 睡|shuì 吧 。', "Il est tard. Une petite révision, puis au lit : le sommeil aide à retenir !", 'sleepy');
   else if (h < 11) add('早上 好 ！', "Bonjour ! Une session le matin, et c'est fait pour la journée.");
   else if (h >= 18) add('晚上 好 ！', 'Bonsoir ! Quelques minutes de chinois avant de te détendre ?');
@@ -698,7 +728,7 @@ function coachLines() {
 let coachIdx = 0, coachHeard = false;
 function coachHTML() {
   const lines = coachLines(), c = lines[coachIdx % lines.length];
-  return `<div class="coach">${teacherSVG(c.mood)}<button type="button" class="coach-bubble" data-act="coach" aria-label="Écouter Evie, puis voir un autre message">${sentHTML(lineOf(c.zh, c.fr), 'sm', 'left')}<span class="coach-fr">${esc(c.fr)}</span><span class="coach-hint">${I.speakerSm}Evie 老师 · touche pour écouter</span></button></div>`;
+  return `<div class="coach">${teacherSVG(c.mood, 92)}<button type="button" class="coach-bubble" data-act="coach" aria-label="Écouter Evie, puis voir un autre message">${sentHTML(lineOf(c.zh, c.fr), 'sm', 'left')}<span class="coach-fr">${esc(c.fr)}</span><span class="coach-hint">${I.speakerSm}Evie 老师 · touche pour écouter</span></button></div>`;
 }
 
 /* ---------------- Déroulé d'une session ---------------- */
@@ -853,7 +883,7 @@ function go(v) { TTS.stop(); if (v !== 'listen' && L) { L.playing = false; L = n
 function render(top) {
   closeSheet();
   if (!S.onboard && view !== 'run' && view !== 'result') view = 'welcome';
-  const V = { welcome: vWelcome, home: vHome, sits: vSits, sit: vSit, progress: vProgress, run: vRun, end: vEnd, result: vResult, listen: vListen, lex: vLex, num: vNum, stories: vStories, story: vStory };
+  const V = { welcome: vWelcome, home: vHome, sits: vSits, sit: vSit, progress: vProgress, settings: vSettings, run: vRun, end: vEnd, result: vResult, listen: vListen, lex: vLex, num: vNum, stories: vStories, story: vStory };
   app.innerHTML = (V[view] || vHome)();
   document.body.style.background = view === 'listen' ? '#0F1E36' : '';
   closePeek();
@@ -895,53 +925,70 @@ function vWelcome() {
   </div>`;
 }
 
+/* Le chemin des sceaux : les 8 situations du palier, comme des tampons qu'on obtient un par un. */
+function sealPath() {
+  const cur0 = currentSit(), key = cur0 ? cur0.id : 'all';
+  // Le coup de tampon ne joue qu'une fois, quand une nouvelle situation s'ouvre (ou à la toute première visite).
+  const fresh = S.sealSeen !== key;
+  if (fresh) { S.sealSeen = key; save(); }
+  const prev = cur0 ? SITUATIONS[sitIndex(cur0.id) - 1] : SITUATIONS[SITUATIONS.length - 1];
+  return `<ol class="seals${fresh ? ' fresh' : ''}" aria-label="Situations du palier 1">${SITUATIONS.map(s => {
+    const st = (passed(s) ? 'done' : s === cur0 ? 'now' : unlocked(s) ? 'open' : 'later') + (fresh && (s === cur0 || (s === prev && passed(s))) ? ' stamp' : '');
+    const c = sitCounts(s), p = pct(c.learned, c.total);
+    const label = `${s.nom} : ${st === 'done' ? 'validée' : st === 'now' ? `en cours, ${c.learned} mots sur ${c.total}` : 'à venir'}`;
+    return `<li class="seal-step ${st}"><button type="button" class="seal-btn" data-act="open-sit" data-id="${s.id}" aria-label="${esc(label)}"${st === 'now' ? ` style="--p:${p}"` : ''}><span lang="zh-Hans">${s.hanzi}</span></button></li>`;
+  }).join('')}</ol>`;
+}
 function vHome() {
-  const tot = WORD_LIST.length, mast = WORD_LIST.filter(w => mastered(w.id)).length, p = pct(mast, tot);
+  const tot = WORD_LIST.length, mast = WORD_LIST.filter(w => mastered(w.id)).length;
   const cur0 = currentSit(), d = today(), done = d.s >= 1, st = streak();
   const due = dueWords().length, lesson = nextLesson(cur0), nNew = lesson ? lesson.words.filter(w => !learned(w)).length : 0;
   const nl = learnedWords().length, nSent = usableSents().length;
-  const idx = cur0 ? sitIndex(cur0.id) : SITUATIONS.length - 1;
-  const from = Math.max(0, Math.min(idx, SITUATIONS.length - 4));
   const ready = cur0 && testReady(cur0);
+  const cc = cur0 ? sitCounts(cur0) : null;
+  const plan = [due ? `${due} mot${due > 1 ? 's' : ''} à revoir` : '', nNew ? `${nNew} nouveau${nNew > 1 ? 'x' : ''} mot${nNew > 1 ? 's' : ''}` : '', nSent ? 'des phrases' : '', PRON.enabled() && nSent ? 'de la prononciation' : ''].filter(Boolean);
+  const planTxt = plan.length ? plan.join(', ').replace(/, ([^,]*)$/, ' et $1') + '.' : 'Ta toute première leçon : quatre mots pour te présenter.';
+  const minutes = Math.max(5, Math.min(15, Math.round((Math.min(due, 10) + nNew * 2 + 6) * 0.45)));
+  const practice = (cls, hz, title, sub, attrs, on = true) => `<button type="button" class="practice c-${cls}" ${attrs} ${on ? '' : 'disabled'}><span class="pk-ic" aria-hidden="true" lang="zh-Hans">${hz}</span><span class="pk-tx"><b>${title}</b><small>${sub}</small></span></button>`;
   return `<div class="screen">
   <header class="hero">
     <span class="wm" aria-hidden="true">学</span>
-    <svg class="rings" aria-hidden="true" width="180" height="180" viewBox="0 0 180 180"><circle cx="90" cy="90" r="80" fill="none" stroke="#19B394" stroke-opacity=".25" stroke-width="2"/><circle cx="90" cy="90" r="56" fill="none" stroke="#F5B93D" stroke-opacity=".2" stroke-width="2"/></svg>
-    <div class="row" style="position:relative;gap:12px">
-      <div class="hello"><small lang="zh-Hans">你好，${esc(S.name || '')}</small><b>${done ? 'Objectif atteint !' : 'Prêt pour la suite ?'}</b></div>
-      <span class="chip-gold" title="Jours d'affilée">${I.flame}<span>${st} j</span></span>
+    <div class="row" style="position:relative;gap:10px">
+      <div class="hello"><small lang="zh-Hans">你好，${esc(S.name || '')}</small><b>${done ? 'Objectif du jour atteint' : 'Prêt pour la suite ?'}</b></div>
+      <span class="chip-gold" title="Jours d'affilée" aria-label="${st} jour${st > 1 ? 's' : ''} d'affilée">${I.flame}<span>${st} j</span></span>
+      <button type="button" class="icon-btn hero-gear" data-act="nav" data-v="settings" aria-label="Réglages">${I.gear}</button>
     </div>
     ${coachHTML()}
-    <div class="level">
-      <div class="ring">${ringSVG(p)}<span>${p}%</span></div>
-      <div class="level-info"><b>Palier 1 · Survie</b><small class="tnum">${mast} / ${tot} mots maîtrisés · ${nl} vus</small><span class="pill-glass">${I.star}Niveau ${level()} · ${fmt(S.xp)} XP</span></div>
+    <div class="path">
+      ${sealPath()}
+      <p class="path-cap"><span>${cur0 ? `<b>${esc(cur0.nom)}</b> · ${cc.learned} / ${cc.total} mots vus` : '<b>Toutes les situations sont validées</b>'}</span><span class="tnum">Palier 1 : ${mast} / ${tot} mots maîtrisés · niveau ${level()}</span></p>
     </div>
   </header>
-  <section class="float"><div class="card">
-    <div class="row between"><h2>Objectif du jour</h2>${done ? `<span class="badge ok">${I.check} 1 / 1</span>` : '<span class="badge gold">0 / 1 session</span>'}</div>
-    <p class="muted" style="margin:0;font-size:13px;line-height:1.45">${done ? 'Objectif atteint, bravo. Tu peux enchaîner autant que tu veux.' : 'Fais au moins une session. Ensuite, enchaîne autant que tu veux.'}</p>
-    <div class="tags">${due ? `<span class="tag b">${due} mot${due > 1 ? 's' : ''} à revoir</span>` : ''}${nNew ? `<span class="tag r">Leçon : ${nNew} nouveau${nNew > 1 ? 'x' : ''} mot${nNew > 1 ? 's' : ''}</span>` : ''}${nSent ? '<span class="tag y">Phrases</span>' : ''}${PRON.enabled() && nSent ? '<span class="tag v">Prononciation</span>' : ''}</div>
-    <button type="button" class="btn btn-primary" data-act="start" data-v="${done ? 'again' : 'daily'}">${I.play}${done ? 'Enchaîner une session' : 'Lancer la session'}</button>
-    <button type="button" class="btn btn-ghost" data-act="start" data-v="free">${I.infinity}Mode libre · sans limite</button>
+  <section class="float"><div class="card session-card">
+    <div class="row between"><h2>${done ? 'Encore une session ?' : 'Ta session du jour'}</h2><span class="badge ${done ? 'ok' : 'gold'}">${done ? `${I.check} faite` : `environ ${minutes} min`}</span></div>
+    <p class="session-plan">${esc(planTxt)}</p>
+    <button type="button" class="btn btn-primary btn-xl" data-act="start" data-v="${done ? 'again' : 'daily'}">${I.play}${done ? 'Enchaîner une session' : 'Lancer la session'}</button>
+    <div class="row session-more">
+      <button type="button" class="btn btn-ghost btn-sm grow" data-act="start" data-v="free">${I.infinity}Mode libre</button>
+      ${nl >= 4 ? `<button type="button" class="btn btn-ghost btn-sm grow" data-act="start" data-v="express">${I.loop}Mots fragiles</button>` : ''}
+    </div>
   </div></section>
-  ${ready ? `<section class="pad" style="margin-top:14px"><div class="card flat c-${cur0.couleur}" style="background:var(--c-soft)">
-    <div class="row between"><h2 style="color:var(--c-ink)">Test de fin de situation</h2><span class="badge gold">10 questions</span></div>
-    <p style="margin:0;font-size:13px;color:var(--c-ink)">Tu as vu tous les mots de « ${esc(cur0.nom)} ». Réussis 8 questions sur 10 pour débloquer la suite.</p>
+  ${ready ? `<section class="pad" style="margin-top:14px"><div class="card flat c-${cur0.couleur} test-card">
+    <div class="row between"><h2>Test : ${esc(cur0.nom)}</h2><span class="badge gold">10 questions</span></div>
+    <p>Tu as vu tous les mots de cette situation. Réussis 8 questions sur 10 pour ouvrir la suivante.</p>
     <button type="button" class="btn btn-gold" data-act="start" data-v="test" data-id="${cur0.id}">Passer le test</button></div></section>` : ''}
-  ${allPassed() && !(S.exam && S.exam.passed) ? `<section class="pad" style="margin-top:14px"><div class="card flat" style="background:#FFF3D6">
+  ${allPassed() && !(S.exam && S.exam.passed) ? `<section class="pad" style="margin-top:14px"><div class="card flat gold-card">
     <div class="row between"><h2>Examen du palier 1</h2><span class="badge gold">20 questions</span></div>
-    <p style="margin:0;font-size:13px;color:#6B3F00">Toutes les situations sont validées. L'examen mélange tout et te donne un score par compétence.</p>
+    <p>Toutes les situations sont validées. L'examen mélange tout et te donne un score par compétence.</p>
     <button type="button" class="btn btn-gold" data-act="start" data-v="exam">Passer l'examen</button></div></section>` : ''}
   <section class="body">
-    <div class="choice-tiles">
-      <button type="button" class="tile c-violet" data-act="start" data-v="speak" ${PRON.enabled() && nSent ? '' : 'disabled'}><span class="wm" aria-hidden="true">说</span><b>Prononciation</b><small>${!PRON.enabled() ? 'Micro indisponible' : nSent ? 'Parle et compare' : 'Après tes premiers mots'}</small></button>
-      <button type="button" class="tile c-bleu" data-act="listen-open" ${nSent ? '' : 'disabled'}><span class="wm" aria-hidden="true">听</span><b>Écoute mains libres</b><small>${nSent ? `${nSent} phrase${nSent > 1 ? 's' : ''} à écouter` : 'Après tes premiers mots'}</small></button>
-      <button type="button" class="tile c-corail" data-act="nav" data-v="stories"><span class="wm" aria-hidden="true">读</span><b>Histoires</b><small>${storiesOpen().length} / ${STORIES.length} à lire</small></button>
-      <button type="button" class="tile c-ambre" data-act="nav" data-v="num"><span class="wm" aria-hidden="true">数</span><b>Nombres et dates</b><small>${numDone()} / ${NUM.LESSONS.length} leçons</small></button>
+    <h2 class="section-title">Pratiquer autrement</h2>
+    <div class="practice-grid">
+      ${practice('violet', '说', 'Prononciation', !PRON.enabled() ? 'Micro coupé' : nSent ? 'Parle et compare' : 'Après tes premiers mots', 'data-act="start" data-v="speak"', PRON.enabled() && nSent)}
+      ${practice('bleu', '听', 'Écoute', nSent ? `${nSent} phrase${nSent > 1 ? 's' : ''}, mains libres` : 'Après tes premiers mots', 'data-act="listen-open"', !!nSent)}
+      ${practice('corail', '读', 'Histoires', `${storiesOpen().length} / ${STORIES.length} à lire`, 'data-act="nav" data-v="stories"')}
+      ${practice('ambre', '数', 'Nombres et dates', `${numDone()} / ${NUM.LESSONS.length} leçons`, 'data-act="nav" data-v="num"')}
     </div>
-    ${nl >= 4 ? `<button type="button" class="btn btn-ghost" data-act="start" data-v="express">${I.loop}Révision express · mots fragiles</button>` : ''}
-    <div class="row between" style="margin-top:6px"><span class="section-title">Situations</span><button type="button" class="link" data-act="nav" data-v="sits">Tout voir (${SITUATIONS.length})</button></div>
-    <div class="tiles">${SITUATIONS.slice(from, from + 4).map(tileHTML).join('')}</div>
   </section>
   ${nav('home')}</div>`;
 }
@@ -953,7 +1000,7 @@ function vSits() {
   <section class="body">
     ${SITUATIONS.map(s => { const st = sitStatus(s), c = sitCounts(s);
       return `<button type="button" class="sit-row c-${s.couleur}" data-act="open-sit" data-id="${s.id}"><span class="ic" aria-hidden="true">${s.hanzi}</span><span class="tx"><b>${esc(s.nom)}</b><small>${st.cls === 'locked' ? 'Verrouillée' : passed(s) ? `Validée · ${c.mastered} / ${c.total} mots maîtrisés` : `${c.learned} / ${c.total} mots vus`}</small>${st.cls === 'locked' ? '' : `<span class="bar"><i style="width:${passed(s) ? pct(c.mastered, c.total) : st.pct}%"></i></span>`}</span>${passed(s) ? `<span style="color:var(--c)">${I.check}</span>` : st.cls === 'locked' ? `<span class="muted">${I.lock}</span>` : ''}</button>`; }).join('')}
-    <div class="card flat" style="margin-top:6px;background:${examOpen ? '#FFF3D6' : '#fff'}">
+    <div class="card flat ${examOpen ? 'gold-card' : ''}" style="margin-top:6px">
       <div class="row between"><h2>Examen du palier 1</h2>${S.exam && S.exam.passed ? `<span class="badge ok">${I.check} Réussi</span>` : `<span class="badge gold">${examOpen ? 'Disponible' : 'Verrouillé'}</span>`}</div>
       <p class="muted" style="margin:0;font-size:13px">${examOpen ? '20 questions sur tout le palier, avec un score par compétence. Il faut 75 % pour le réussir.' : 'Se débloque quand les 8 situations sont validées.'}</p>
       ${S.exam ? `<p style="margin:0;font-size:13px;font-weight:700">Meilleur score : ${pct(S.exam.best, 1)} %</p>` : ''}
@@ -999,7 +1046,8 @@ const LABELS = {
   tozh: ['Traduis en chinois', 'Remets les mots dans le bon ordre.'], tofr: ['Traduis en français', 'Construis la phrase en français.'],
   hear: ['Écris ce que tu entends', 'Touche les mots dans l\'ordre.'], speak: ['Prononciation', 'Lis cette phrase à voix haute.'],
   curve: ['Courbe des tons', 'Dis le mot et regarde ta voix.'], tone: ['Oreille et tons', 'Quels tons entends-tu ?'],
-  dialog: ['Mini-dialogue', ''], dturn: ['Dialogue', 'Que réponds-tu ?']
+  dialog: ['Mini-dialogue', ''], dturn: ['Dialogue', 'Que réponds-tu ?'],
+  typepy: ['Écris le pinyin', 'Tape la prononciation du mot.']
 };
 const NUMSIT = { id: 'num', nom: 'Nombres et dates', hanzi: '数', couleur: 'ambre' };
 function itemSit(it) {
@@ -1027,7 +1075,7 @@ function vRun() {
       <span class="counter tnum">${total ? `${Math.min(R.i + 1, total)} / ${total}` : `${R.answers} rép.`}</span></div>
     <div class="kind"><span class="lbl">${prefix}${lbl}</span><h1>${esc(title)}</h1>${subt ? `<p>${esc(subt)}</p>` : ''}</div>
   </header>`;
-  const body = ({ nlearn: exNLearn, nhear: exNChoice, nread: exNRead, nbuild: exNBuild, lesson: exLesson, learn: exLearn, meaning: exMeaning, pickword: exPick, hearword: exPick, pairs: exPairs, cloze: exCloze, tozh: exTiles, hear: exTiles, tofr: exTiles, speak: exSpeak, curve: exCurve, tone: exTone, dialog: exDialog, dturn: exDturn })[it.t](it);
+  const body = ({ nlearn: exNLearn, nhear: exNChoice, nread: exNRead, nbuild: exNBuild, lesson: exLesson, learn: exLearn, meaning: exMeaning, pickword: exPick, hearword: exPick, pairs: exPairs, cloze: exCloze, tozh: exTiles, hear: exTiles, tofr: exTiles, speak: exSpeak, curve: exCurve, tone: exTone, dialog: exDialog, dturn: exDturn, typepy: exTypePy })[it.t](it);
   return `<div class="screen no-nav c-${s.couleur}">${head}${body}</div>`;
 }
 const answered = it => it.ans !== undefined;
@@ -1035,17 +1083,20 @@ function optState(it, i, ci) { if (!answered(it)) return ''; if (i === ci) retur
 const playBtns = (act, attr, big = true) => `<div class="row" style="gap:14px;justify-content:center"><button type="button" class="play${big ? '' : ' sm'}" data-act="${act}" ${attr} data-live="1" aria-label="Écouter">${I.speaker}</button><button type="button" class="btn btn-ghost btn-sm" data-act="${act}" ${attr} data-slow="1" aria-label="Écouter lentement">${I.turtle}Lentement</button></div>`;
 
 function exLesson(it) {
-  return `<section class="ex-card"><span class="xp-pop">+${it.words.length * 10} XP</span>
-    <p class="muted" style="margin:0;font-size:13px">Dans cette leçon</p>
+  const n = it.words.length;
+  return `<section class="ex-card"><span class="xp-pop">+${n * 10} XP</span>
+    <div class="evie-mini">${teacherSVG('happy', 46)}<p>${n === 1 ? 'Un nouveau mot' : `${['', '', 'Deux', 'Trois', 'Quatre'][n] || n} nouveaux mots`} aujourd'hui. Écoute bien, répète à voix haute : on les retrouve juste après dans des phrases.</p></div>
     <div class="lesson-words">${it.words.map(w => `<div class="lw"><span class="z" lang="zh-Hans">${esc(WORDS[w].z)}</span><span class="p">${pyLine(WORDS[w].sy)}</span><span class="f">${esc(WORDS[w].f)}</span></div>`).join('')}</div>
-    <p class="note" style="margin:0">Tu vas découvrir chaque mot, puis le retrouver dans des phrases.</p></section>
+</section>
     <div class="foot"><button type="button" class="btn btn-dark" data-act="next">C'est parti ${I.arrow}</button></div>`;
 }
 function exLearn(it) {
   const W = WORDS[it.w];
   const ex = shuffle(sentsFor(it.w, it.lesson)).sort((a, b) => a.content.length - b.content.length).slice(0, 2);
   const tip = ASTUCES[it.w];
-  return `<section class="ex-card"><span class="xp-pop">+10 XP</span>${wordHTML(W, [...W.z].length > 3 ? 'lg' : 'xl')}<div class="fr-big">${esc(W.f)}</div>${playBtns('say-word', `data-w="${esc(it.w)}"`)}</section>
+  const sd = wordChars(W).filter(c => c.sandhi);
+  const sdNote = sd.length ? `<p class="sandhi-note">${sd.map(c => `<b>${esc(c.py)}</b>`).join(', ')} se dit comme un 2e ton ici, car un 3e ton suit.</p>` : '';
+  return `<section class="ex-card"><span class="xp-pop">+10 XP</span>${wordHTML(W, [...W.z].length > 3 ? 'lg' : 'xl')}${sdNote}<div class="fr-big">${esc(W.f)}</div>${playBtns('say-word', `data-w="${esc(it.w)}"`)}</section>
     ${ex.length ? `<section class="body"><span class="section-title" style="font-size:16px">En situation</span>${ex.map(st => `<div class="card flat" style="padding:12px 14px;gap:6px;flex-direction:row;align-items:center"><div class="grow stack" style="gap:4px">${sentHTML(st, 'sm', 'left', true)}<span style="font-size:13px;color:var(--muted)">${esc(st.f)}</span></div><button type="button" class="play sm" data-act="say-sent" data-id="${st.id}" data-live="1" aria-label="Écouter la phrase">${I.speakerSm}</button></div>`).join('')}</section>` : ''}
     ${tip ? `<aside class="tip"><span class="k" aria-hidden="true">${esc([...W.z][0])}</span><span><b>Astuce · </b>${esc(tip)}</span></aside>` : ''}
     <div class="foot"><button type="button" class="btn btn-dark" data-act="learned">Je l'ai répété · Suivant ${I.arrow}</button></div>`;
@@ -1074,7 +1125,9 @@ function exPairs(it) {
 function exCloze(it) {
   const st = SENTS[it.sid], ci = it.opts.indexOf(it.w);
   const chars = []; st.toks.forEach((t, i) => { if (i === it.idx) chars.push({ blank: true, fill: answered(it) ? t.z : '' }); else chars.push(...charsOf([t])); });
-  return `<section class="ex-card">${charsHTML(chars, sizeFor(st), '', true)}<span style="font-size:14px;color:var(--muted);font-weight:600">${esc(st.f)}</span></section>
+  // le blanc prend plus de place qu'un caractère : on réduit d'un cran pour que la phrase tienne sur une ligne
+  const n = chars.filter(c => !c.punct).length, size = n <= 5 ? 'xl' : n <= 7 ? 'lg' : 'md';
+  return `<section class="ex-card">${charsHTML(chars, size, '', true)}<span style="font-size:14px;color:var(--muted);font-weight:600">${esc(st.f)}</span></section>
     <section class="body"><div class="word-grid">${it.opts.map((x, i) => `<button type="button" class="wcard ${optState(it, i, ci)}" data-act="choose" data-i="${i}" ${answered(it) ? 'disabled' : ''}>${wordHTML(WORDS[x], 'md')}</button>`).join('')}</div></section>`;
 }
 function exTiles(it) {
@@ -1145,7 +1198,7 @@ function exDialog(it) {
   it.orders = it.orders || {};
   if (tour && !it.orders[it.turn]) it.orders[it.turn] = shuffle(tour.choix.map((c, i) => i));
   return `<section class="body"><div class="chat">${it.log.map((e, i) => bubble(e.who, e.line, i, e.fr, d.pnj)).join('')}</div>
-    ${it.fb ? `<div class="card flat" style="padding:12px 14px;background:${it.fb.ok ? 'var(--ok-soft)' : 'var(--ko-soft)'};flex-direction:row;align-items:center;gap:10px">${it.fb.ok ? '<span class="badge" style="background:#F5B93D;color:#4A2C00">+5 XP</span>' : ''}<span style="font-size:13px;font-weight:600;color:${it.fb.ok ? '#064E3B' : '#8E1B12'}">${it.fb.ok ? 'Bonne réponse !' : `Pas tout à fait. Tu avais choisi : ${esc(it.fb.chosen)}`}</span></div>` : ''}
+    ${it.fb ? `<div class="card flat" style="padding:12px 14px;background:${it.fb.ok ? 'var(--ok-soft)' : 'var(--ko-soft)'};flex-direction:row;align-items:center;gap:10px">${it.fb.ok ? '<span class="badge xp-badge">+5 XP</span>' : ''}<span style="font-size:13px;font-weight:600;color:${it.fb.ok ? 'var(--ok-ink)' : 'var(--ko-ink)'}">${it.fb.ok ? 'Bonne réponse !' : `Pas tout à fait. Tu avais choisi : ${esc(it.fb.chosen)}`}</span></div>` : ''}
     </section>
     <div class="foot">${it.done ? `<button type="button" class="btn btn-dark" data-act="next">Continuer ${I.arrow}</button>`
       : `<span style="font-size:13px;font-weight:700" class="muted">Tes choix</span><div class="opts">${it.orders[it.turn].map((i, n) => `<button type="button" class="opt" data-act="dchoose" data-i="${i}"><span class="letter">${'ABC'[n]}</span><span class="txt">${sentHTML(choiceLine(tour.choix[i]), 'sm', 'left')}</span></button>`).join('')}</div>`}</div>`;
@@ -1157,10 +1210,63 @@ function exDturn(it) {
     <button type="button" class="btn btn-ghost btn-sm" data-act="say-text" data-t="${esc(pl.zh)}">${I.speakerSm}Réécouter</button></section>`;
 }
 
+/* ----- Écrire le pinyin ----- */
+const MARKS_TO = { 'ā': 'a1', 'á': 'a2', 'ǎ': 'a3', 'à': 'a4', 'ē': 'e1', 'é': 'e2', 'ě': 'e3', 'è': 'e4', 'ī': 'i1', 'í': 'i2', 'ǐ': 'i3', 'ì': 'i4', 'ō': 'o1', 'ó': 'o2', 'ǒ': 'o3', 'ò': 'o4', 'ū': 'u1', 'ú': 'u2', 'ǔ': 'u3', 'ù': 'u4', 'ǖ': 'v1', 'ǘ': 'v2', 'ǚ': 'v3', 'ǜ': 'v4', 'ü': 'v0' };
+// « nǐ » → lettres « ni », ton 3 ; un ton absent vaut null (ton neutre ou non écrit)
+function pyParts(str) {
+  let letters = '', tone = null;
+  for (const ch of str.toLowerCase().normalize('NFC')) {
+    const m = MARKS_TO[ch];
+    if (m) { letters += m[0]; if (m[1] !== '0') tone = +m[1]; }
+    else if (/[1-5]/.test(ch)) tone = +ch === 5 ? 5 : +ch;
+    else if (ch === '0') tone = 5;
+    else if (/[a-z]/.test(ch)) letters += ch;
+  }
+  return { letters: letters.replace(/v/g, 'u'), tone };
+}
+function gradePinyin(raw, target) {
+  const tgt = target.map(pyParts).map(p => ({ letters: p.letters, tone: p.tone || 5 }));
+  const txt = raw.toLowerCase().normalize('NFC').replace(/u:/g, 'v').replace(/['’\-]/g, ' ');
+  const groups = [];
+  txt.split(/\s+/).filter(Boolean).forEach(part => (part.match(/[^\d]+[0-5]?|[0-5]/g) || []).forEach(g => groups.push(pyParts(g))));
+  const letters = groups.map(g => g.letters).join('') === tgt.map(t => t.letters).join('');
+  const tonesGiven = groups.some(g => g.tone !== null);
+  let tonesOk = null;
+  if (tonesGiven) {
+    if (groups.length === tgt.length) tonesOk = groups.every((g, i) => (g.tone || 5) === tgt[i].tone);
+    else { // syllabes collées (« nǐhǎo ») : on compare les tons dans l'ordre où ils sont écrits
+      const seq = [...txt].map(ch => (MARKS_TO[ch] ? +MARKS_TO[ch][1] : /[1-4]/.test(ch) ? +ch : 0)).filter(t => t >= 1 && t <= 4);
+      tonesOk = seq.join() === tgt.map(t => t.tone).filter(t => t !== 5).join();
+    }
+  }
+  return { letters, tonesGiven, tonesOk };
+}
+function exTypePy(it) {
+  const W = WORDS[it.w], done = answered(it);
+  return `<section class="ex-card"><div class="hz-only" lang="zh-Hans">${esc(W.z)}</div><div class="fr-big" style="font-size:17px">${esc(W.f)}</div>${playBtns('say-word', `data-w="${esc(it.w)}"`, false)}</section>
+    <section class="body"><label class="field" for="py-input">Écris le pinyin de ce mot
+      <input id="py-input" class="py-input" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false" lang="en" enterkeyhint="done" placeholder="ex. ni hao" ${done ? 'disabled' : ''} value="${done ? esc(it.ans) : ''}"></label>
+      <p class="note" style="margin:0">Les tons sont en option. Pour t'entraîner, ajoute un chiffre après chaque syllabe : ni3 hao3.</p></section>
+    <div class="foot">${done ? '' : '<button type="button" class="btn btn-dark" data-act="py-check" disabled>Vérifier</button>'}</div>`;
+}
+function checkPinyin() {
+  const it = cur(), inp = document.getElementById('py-input');
+  if (!it || it.t !== 'typepy' || !inp || answered(it)) return;
+  const v = inp.value.trim(); if (!v) return;
+  const r = gradePinyin(v, WORDS[it.w].sy);
+  it.ans = v; it.res = r; it.ok = r.letters;
+  record(it, it.ok); render(); feedback(it.ok);
+  const title = !r.letters ? 'Pas tout à fait' : r.tonesGiven ? (r.tonesOk ? 'Parfait, tons compris !' : 'Lettres justes, tons à revoir') : 'Juste !';
+  const lead = r.letters && !r.tonesGiven ? '<span class="note" style="margin:0">Avec les tons, ça s\'écrit :</span>' : !r.letters ? `<span class="note" style="margin:0">Tu as écrit « ${esc(v)} ». La bonne réponse :</span>` : '';
+  sheet(r.letters && r.tonesOk !== false, lead + wordRecap(it.w), '', title); sayWord(it.w);
+}
+
 /* ----- Correction ----- */
 const PRAISE = ['Bien joué !', 'Excellent !', 'Parfait !', 'Bravo !', 'Super !', 'Exactement !'];
 function sheet(ok, inner, extra = '', title) {
-  overlay.innerHTML = `<div class="sheet ${ok ? 'right' : 'wrong'}" role="status"><div class="row between"><h3>${title || (ok ? pick(PRAISE) : 'Pas tout à fait')}</h3>${ok && !isTest() ? '<span class="badge" style="background:#F5B93D;color:#4A2C00">+5 XP</span>' : ''}</div>${inner}<div class="row" style="gap:10px">${extra}<button type="button" class="btn ${ok ? 'btn-primary' : 'btn-dark'} grow" data-act="next">Continuer ${I.arrow}</button></div></div>`;
+  const combo = ok && R && !isTest() && [5, 10, 15, 20, 30, 50].includes(R.combo);
+  const head = title || (combo ? `${R.combo} d'affilée, bravo !` : ok ? pick(PRAISE) : 'Pas tout à fait');
+  overlay.innerHTML = `<div class="sheet ${ok ? 'right' : 'wrong'}" role="status"><div class="row between"><div class="row sheet-who">${teacherSVG(ok ? 'happy' : 'normal', 42)}<h3>${head}</h3></div>${ok && !isTest() ? '<span class="badge xp-badge">+5 XP</span>' : ''}</div>${inner}<div class="row" style="gap:10px">${extra}<button type="button" class="btn ${ok ? 'btn-primary' : 'btn-dark'} grow" data-act="next">Continuer ${I.arrow}</button></div></div>`;
 }
 function closeSheet() { overlay.innerHTML = ''; }
 const sentRecap = st => `<div class="row" style="align-items:flex-start"><div class="grow stack" style="gap:4px">${sentHTML(st, 'md', 'left', true)}<span style="font-size:13px;color:var(--muted)">${esc(st.f)}</span></div><button type="button" class="play sm" data-act="say-sent" data-id="${st.id}" data-live="1" aria-label="Écouter">${I.speakerSm}</button></div>`;
@@ -1314,7 +1420,7 @@ function heatHTML() {
   }
   const active = Object.values(S.days).filter(x => x.s || x.a).length;
   return `<div class="heat-wrap"><div class="heat" role="img" aria-label="${active} jours de pratique sur les 18 dernières semaines">${cells}</div></div>
-    <div class="row between"><span class="note">${active} jour${active > 1 ? 's' : ''} de pratique</span><span class="heat-legend">Moins <i style="background:#E7EAF2"></i><i style="background:#A7E3D3"></i><i style="background:#4CC3A5"></i><i style="background:#0C7D67"></i> Plus</span></div>`;
+    <div class="row between"><span class="note">${active} jour${active > 1 ? 's' : ''} de pratique</span><span class="heat-legend">Moins <i></i><i class="l1"></i><i class="l2"></i><i class="l3"></i> Plus</span></div>`;
 }
 function toggleHTML(id, label, on, hint) { return `<label class="toggle" for="${id}"><span class="stack" style="gap:2px"><b>${label}</b>${hint ? `<small>${hint}</small>` : ''}</span><input type="checkbox" id="${id}" data-set="${id}" ${on ? 'checked' : ''}><span class="sw" aria-hidden="true"></span></label>`; }
 function vProgress() {
@@ -1323,15 +1429,14 @@ function vProgress() {
   const week = lastDays(7).map(k => S.days[k]).filter(Boolean);
   const w = week.reduce((acc, d) => { acc.s += d.s; acc.t += d.t; acc.n += d.n; acc.a += d.a; acc.c += d.c; Object.entries(d.miss || {}).forEach(([id, c]) => { acc.miss[id] = (acc.miss[id] || 0) + c; }); return acc; }, { s: 0, t: 0, n: 0, a: 0, c: 0, miss: {} });
   const missTop = Object.entries(w.miss).filter(([id]) => WORDS[id]).sort((a, b) => b[1] - a[1]).slice(0, 6);
-  const voices = TTS.zhList;
   return `<div class="screen">
-  <header class="page-head"><span class="wm" aria-hidden="true">进</span><h1>Progrès</h1><p>Niveau ${level()} · ${fmt(S.xp)} XP</p></header>
+  <header class="page-head"><span class="wm" aria-hidden="true">进</span><div class="row between" style="position:relative"><h1>Progrès</h1><button type="button" class="icon-btn hero-gear" data-act="nav" data-v="settings" aria-label="Réglages">${I.gear}</button></div><p>Niveau ${level()} · ${fmt(S.xp)} XP</p></header>
   <section class="body">
     <div class="stats">
-      <div class="stat"><b style="color:#C2410C">${streak()} j</b><small>jours d'affilée</small></div>
+      <div class="stat"><b style="color:var(--k-orange)">${streak()} j</b><small>jours d'affilée</small></div>
       <div class="stat"><b style="color:var(--jade)">${WORD_LIST.filter(x => mastered(x.id)).length} / ${WORD_LIST.length}</b><small>mots maîtrisés</small></div>
-      <div class="stat"><b style="color:#1D4ED8">${totA ? pct(totC, totA) + ' %' : '—'}</b><small>de bonnes réponses</small></div>
-      <div class="stat"><b style="color:#B87800">${usableSents().length}</b><small>phrases que tu peux comprendre</small></div>
+      <div class="stat"><b style="color:var(--k-blue)">${totA ? pct(totC, totA) + ' %' : '—'}</b><small>de bonnes réponses</small></div>
+      <div class="stat"><b style="color:var(--k-gold)">${usableSents().length}</b><small>phrases que tu peux comprendre</small></div>
     </div>
     <div class="card flat"><div class="row between"><h2>Badges</h2><span class="note">${Object.keys(S.badges || {}).length} / ${BADGES.length}</span></div>${badgesGrid()}</div>
     <div class="card flat"><h2>Régularité</h2>${heatHTML()}</div>
@@ -1350,8 +1455,29 @@ function vProgress() {
       ${SITUATIONS.map(s => { const st = S.sits[s.id]; return `<div class="list-row"><div class="tx"><b style="font-size:14px">${esc(s.nom)}</b><small>${st && st.placed ? 'Validée au test de positionnement' : st && st.best !== undefined ? `Meilleur score ${pct(st.best, 1)} % · ${st.attempts} essai${st.attempts > 1 ? 's' : ''}` : 'Test pas encore passé'}</small></div>${st && st.passed ? `<span style="color:var(--jade)">${I.check}</span>` : ''}</div>`; }).join('')}
       ${S.exam ? `<div class="list-row"><div class="tx"><b style="font-size:14px">Examen du palier 1</b><small>Meilleur score ${pct(S.exam.best, 1)} %</small></div></div>${Object.entries(S.exam.skills || {}).map(([k, v]) => `<div class="skill"><div class="row between"><b style="font-size:13px">${esc(k)}</b><span class="note">${v.ok} / ${v.n}</span></div><span class="bar"><i style="width:${pct(v.ok, v.n)}%"></i></span></div>`).join('')}` : ''}
     </div>
-    <div class="card flat"><h2>Réglages</h2>
+    <button type="button" class="btn btn-ghost" data-act="nav" data-v="settings">${I.gear}Réglages, rappels et sauvegarde</button>
+  </section>${nav('progress')}</div>`;
+}
+
+/* ----- Réglages ----- */
+let settingsBack = 'home';
+function backupAge() {
+  if (!S.lastBackup) return 'Aucune sauvegarde exportée pour l\'instant.';
+  const d = Math.floor((startOfDay() - startOfDay(S.lastBackup)) / DAY);
+  return `Dernière sauvegarde exportée ${d <= 0 ? "aujourd'hui" : d === 1 ? 'hier' : `il y a ${d} jours`}.`;
+}
+function vSettings() {
+  const voices = TTS.zhList, th = S.settings.theme || 'auto';
+  const seg = (v, l) => `<button type="button" class="seg-btn" data-act="theme" data-v="${v}" aria-pressed="${th === v}">${l}</button>`;
+  return `<div class="screen">
+  <header class="page-head"><span class="wm" aria-hidden="true">设</span>
+    <div class="row" style="position:relative"><button type="button" class="icon-btn hero-gear" data-act="nav" data-v="${settingsBack}" aria-label="Retour">${I.back}</button></div>
+    <h1>Réglages</h1><p>Voix, apparence, rappels et sauvegarde</p></header>
+  <section class="body">
+    <div class="card flat"><h2>Toi</h2>
       <label class="field" for="set-name">Ton prénom<input id="set-name" data-set="name" value="${esc(S.name)}" autocomplete="given-name"></label>
+    </div>
+    <div class="card flat"><h2>Voix et sons</h2>
       <label class="field" for="set-voice">Voix chinoise
         ${voices.length ? `<select id="set-voice" data-set="voice">${voices.map(v => `<option value="${esc(v.name)}" ${TTS.zh && TTS.zh.name === v.name ? 'selected' : ''}>${esc(v.name)} (${esc(v.lang)})</option>`).join('')}</select>` : `<span class="note" style="font-weight:500">Aucune voix chinoise trouvée sur cet appareil. Sur iPhone : Réglages › Accessibilité › Contenu énoncé › Voix › Chinois (Chine continentale), puis télécharge une voix.</span>`}
       </label>
@@ -1360,20 +1486,30 @@ function vProgress() {
       ${toggleHTML('speak', 'Exercices de prononciation', S.settings.speak, PRON.SR ? 'Reconnaissance vocale disponible' : PRON.mic ? 'Enregistrement et courbe des tons' : 'Micro indisponible sur cet appareil')}
       ${toggleHTML('sounds', 'Sons de réussite', S.settings.sounds)}
     </div>
+    <div class="card flat"><h2>Apparence</h2>
+      <div class="seg" role="group" aria-label="Thème">${seg('auto', 'Comme le téléphone')}${seg('light', 'Clair')}${seg('dark', 'Sombre')}</div>
+    </div>
     <div class="card flat"><h2>Rappel quotidien</h2>
       <p class="note" style="margin:0">L'appli ne peut pas envoyer de notification. À la place, ajoute un rendez-vous quotidien dans le calendrier de ton iPhone : ouvre un des fichiers ci-dessous, puis « Ajouter au calendrier ».</p>
       <div class="reminders">${[['0730', '7 h 30'], ['1230', '12 h 30'], ['1830', '18 h 30'], ['2100', '21 h']].map(([f, l]) => `<a class="btn btn-ghost btn-sm" href="rappels/xue-${f}.ics" target="_blank" rel="noopener">${I.cal}${l}</a>`).join('')}</div>
       <p class="note" style="margin:0">Pour l'arrêter, supprime l'événement « Xué » dans l'app Calendrier.</p>
     </div>
     <div class="card flat"><h2>Sauvegarde</h2>
-      <p class="note" style="margin:0">Ta progression est gardée sur ce téléphone. Copie ta sauvegarde de temps en temps et colle-la dans tes notes, pour pouvoir la restaurer en cas de problème.</p>
-      <button type="button" class="btn btn-ghost btn-sm" data-act="export">Copier ma sauvegarde</button>
-      <label class="field" for="import-box">Restaurer une sauvegarde<textarea id="import-box" placeholder="Colle ici le code de ta sauvegarde"></textarea></label>
-      <button type="button" class="btn btn-ghost btn-sm" data-act="import">Restaurer</button>
-      <button type="button" class="btn btn-sm" style="background:var(--ko-soft);color:var(--ko)" data-act="reset">Tout réinitialiser</button>
-      <p class="note" style="margin:0;text-align:center">Xué ${VERSION}</p>
+      <p class="note" style="margin:0">Ta progression est gardée sur ce téléphone. Exporte-la de temps en temps dans Fichiers ou iCloud Drive : tu pourras la récupérer si tu changes de téléphone.</p>
+      <p class="note backup-age" style="margin:0">${backupAge()}</p>
+      <button type="button" class="btn btn-primary btn-sm" data-act="export-file">${I.download}Exporter ma sauvegarde</button>
+      <label class="btn btn-ghost btn-sm file-btn" for="import-file">${I.upload}Restaurer depuis un fichier<input type="file" id="import-file" accept=".json,application/json,text/plain"></label>
+      <details class="more"><summary>Autre méthode : copier un code</summary>
+        <div class="stack" style="padding-top:10px">
+          <button type="button" class="btn btn-ghost btn-sm" data-act="export">Copier le code de sauvegarde</button>
+          <label class="field" for="import-box">Restaurer avec un code<textarea id="import-box" placeholder="Colle ici le code de ta sauvegarde"></textarea></label>
+          <button type="button" class="btn btn-ghost btn-sm" data-act="import">Restaurer</button>
+        </div>
+      </details>
     </div>
-  </section>${nav('progress')}</div>`;
+    <button type="button" class="btn btn-sm danger-soft" data-act="reset">Tout réinitialiser</button>
+    <p class="note" style="margin:0;text-align:center">Xué ${VERSION}</p>
+  </section>${nav('settings')}</div>`;
 }
 
 /* ----- Écoute mains libres ----- */
@@ -1700,9 +1836,39 @@ function confirmModal(title, text, okLabel, onOk, danger) {
 }
 function closeModal() { const m = document.getElementById('modal'); if (m) m.remove(); modalOk = null; }
 
+/* ---------------- Sauvegarde dans un fichier ---------------- */
+function parseBackup(text) {
+  text = String(text || '').trim();
+  let data = null;
+  try { data = JSON.parse(text); } catch (e) { try { data = JSON.parse(decodeURIComponent(escape(atob(text)))); } catch (e2) { data = null; } }
+  return data && (data.v === 1 || data.v === 2) && typeof data.cards === 'object' ? data : null;
+}
+function restoreFrom(text) {
+  const data = parseBackup(text);
+  if (!data) return toast('Ce fichier ne ressemble pas à une sauvegarde Xué.');
+  const n = Object.keys(data.cards || {}).length;
+  confirmModal('Restaurer cette sauvegarde ?', `Elle contient ${n} mot${n > 1 ? 's' : ''} appris. Ta progression actuelle sera remplacée.`, 'Restaurer', () => { const m = migrate(data); S = Object.assign(fresh(), m, { settings: Object.assign(fresh().settings, m.settings || {}) }); save(); TTS.load(); applyTheme(); toast('Sauvegarde restaurée.'); go('home'); });
+}
+async function exportFile() {
+  const prev = S.lastBackup || 0;
+  S.lastBackup = Date.now();
+  const json = JSON.stringify(S), name = `xue-sauvegarde-${dk()}.json`;
+  let shared = false;
+  try {
+    const file = new File([json], name, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: 'Sauvegarde Xué' }); shared = true; }
+  } catch (e) { if (e && e.name === 'AbortError') { S.lastBackup = prev; return; } }
+  if (!shared) {
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([json], { type: 'application/json' })); a.download = name;
+    document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  save(); toast('Sauvegarde exportée.');
+  if (view === 'settings') render();
+}
+
 /* ---------------- Actions ---------------- */
 const ACT = {
-  nav: el => { if (view === 'run' && R && !R.finished) return quitRun(); go(el.dataset.v); },
+  nav: el => { if (view === 'run' && R && !R.finished) return quitRun(); if (el.dataset.v === 'settings' && view !== 'settings') settingsBack = view; go(el.dataset.v); },
   'open-sit': el => { curSid = el.dataset.id; go('sit'); },
   start: el => startRun(el.dataset.v, { sid: el.dataset.id }),
   'welcome-start': () => { S.onboard = true; S.placement = 'skipped'; save(); go('home'); },
@@ -1758,7 +1924,7 @@ const ACT = {
   'rec-play': () => recPlay(),
   'rec-judge': el => { const it = cur(), ok = el.dataset.v === '1'; if (!it.recorded) { it.recorded = true; record(it, ok); } feedback(ok); nextItem(); },
   'curve-start': () => { const it = cur(); it.note = ''; curveStart(); },
-  'mic-off': () => { S.settings.micOffUntil = Date.now() + HOUR; save(); stopMics(); toast('Pas de micro pendant une heure. Tu peux le réactiver dans Progrès.'); R.queue = R.queue.filter((x, i) => i <= R.i || !['speak', 'curve'].includes(x.t)); nextItem(); },
+  'mic-off': () => { S.settings.micOffUntil = Date.now() + HOUR; save(); stopMics(); toast('Pas de micro pendant une heure. Tu peux le réactiver dans Réglages.'); R.queue = R.queue.filter((x, i) => i <= R.i || !['speak', 'curve'].includes(x.t)); nextItem(); },
   'express-missed': () => startRun('express', { ws: uniq(R.results.filter(r => !r.ok && r.w).map(r => r.w)).filter(learned).slice(0, 8) }),
   'express-week': () => { const miss = {}; lastDays(7).forEach(k => Object.entries((S.days[k] || {}).miss || {}).forEach(([id, c]) => { miss[id] = (miss[id] || 0) + c; })); startRun('express', { ws: Object.keys(miss).filter(learned).sort((a, b) => miss[b] - miss[a]).slice(0, 6) }); },
   'listen-open': () => { const ids = listenIds(); if (!ids.length) return; L = { ids, i: 0, count: 0, playing: false, phase: 'Prêt', token: 0 }; view = 'listen'; render(true); listenStart(); },
@@ -1774,10 +1940,11 @@ const ACT = {
   import: () => {
     const box = document.getElementById('import-box'); const code = (box && box.value || '').trim();
     if (!code) return toast("Colle d'abord le code de ta sauvegarde.");
-    let data; try { data = JSON.parse(decodeURIComponent(escape(atob(code)))); } catch (e) { return toast('Ce code ne ressemble pas à une sauvegarde Xué.'); }
-    if (!data || !(data.v === 1 || data.v === 2) || typeof data.cards !== 'object') return toast('Ce code ne ressemble pas à une sauvegarde Xué.');
-    confirmModal('Restaurer cette sauvegarde ?', 'Ta progression actuelle sera remplacée par celle de la sauvegarde.', 'Restaurer', () => { const m = migrate(data); S = Object.assign(fresh(), m, { settings: Object.assign(fresh().settings, m.settings || {}) }); save(); TTS.load(); toast('Sauvegarde restaurée.'); go('home'); });
+    restoreFrom(code);
   },
+  'export-file': () => exportFile(),
+  'py-check': () => checkPinyin(),
+  theme: el => { S.settings.theme = el.dataset.v; save(); applyTheme(); render(); },
   reset: () => confirmModal('Tout réinitialiser ?', 'Toute ta progression sera effacée de ce téléphone. Copie ta sauvegarde avant si tu veux pouvoir revenir en arrière.', 'Tout effacer', () => { S = fresh(); save(); R = null; go('welcome'); }, true),
   coach: () => {
     const lines = coachLines();
@@ -1797,6 +1964,7 @@ document.addEventListener('click', e => {
   const f = ACT[el.dataset.act]; if (f) { e.preventDefault(); f(el, e); }
 });
 document.addEventListener('change', e => {
+  if (e.target.id === 'import-file') { const f = e.target.files && e.target.files[0]; e.target.value = ''; if (f) f.text().then(restoreFrom, () => toast('Impossible de lire ce fichier.')); return; }
   const el = e.target.closest('[data-set]'); if (!el) return;
   const k = el.dataset.set;
   if (k === 'name') S.name = el.value.trim().slice(0, 30);
@@ -1809,11 +1977,13 @@ document.addEventListener('change', e => {
 document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { if (document.getElementById('modal')) closeModal(); closePeek(); }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.classList && e.target.classList.contains('pk')) { e.preventDefault(); e.target.click(); }
+  if (e.key === 'Enter' && e.target.id === 'py-input') { e.preventDefault(); checkPinyin(); }
   if (e.key === 'Enter' && e.target.id === 'num-input') { e.preventDefault(); const b = document.querySelector('[data-act="num-check"]'); if (b) b.click(); }
 });
 document.addEventListener('input', e => {
   if (e.target.id === 'lex-search') { lexQ = e.target.value; const l = document.getElementById('lex-list'); if (l) l.innerHTML = lexListHTML(); }
   if (e.target.id === 'num-input') { const b = document.querySelector('[data-act="num-check"]'); if (b) b.disabled = !e.target.value.trim(); }
+  if (e.target.id === 'py-input') { const b = document.querySelector('[data-act="py-check"]'); if (b) b.disabled = !e.target.value.trim(); }
 });
 
 /* ---------------- Démarrage ---------------- */

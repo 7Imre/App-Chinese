@@ -606,6 +606,7 @@ const PHRASES = [
 
 /* Astuces affichées quand un mot est appris. */
 const ASTUCES = {
+  "你好": "Deux 3e tons de suite : le premier se dit comme un 2e ton. 你好 s'écrit nǐ hǎo mais se dit ní hǎo. Dans Xué, ces syllabes sont soulignées en pointillés.",
   "吗": "吗 ma à la fin transforme une phrase en question fermée (oui ou non).",
   "不": "不 bù devient bú devant un 4e ton : 不是 bú shì, 不要 bú yào.",
   "杯": "杯 bēi sert à compter les boissons : 一杯茶 yì bēi chá, un thé.",
@@ -630,50 +631,72 @@ const DIALOGUES = {
     tours: [
       { pnj: ["你好 ！ 我 叫 王丽|wáng_lì 。 你 叫 什么 名字 ？", "Bonjour ! Je m'appelle Wang Li. Comment tu t'appelles ?"], choix: [{ ref: "s1p2", ok: true }, { ref: "s1p4" }, { ref: "s1p11" }] },
       { pnj: ["你 是 哪 国 人 ？", "Tu es de quel pays ?"], choix: [{ ref: "s1p4", ok: true }, { ref: "s1n6" }, { ref: "s1p13" }] },
-      { pnj: ["你 的 中文 很 好 ！", "Ton chinois est très bon !"], choix: [{ ref: "s1p9", ok: true }, { ref: "s1n18" }, { ref: "s1p3" }] }
+      { pnj: ["你 在 中国 工作 吗 ？", "Tu travailles en Chine ?"], choix: [{ w: "不 ， 我 在 法国 工作 。", f: "Non, je travaille en France.", ok: true }, { w: "她 是 老师 。", f: "Elle est professeure." }, { w: "不客气 。", f: "De rien." }] },
+      { pnj: ["你 的 中文 很 好 ！", "Ton chinois est très bon !"], choix: [{ ref: "s1p9", ok: true }, { ref: "s1n18" }, { ref: "s1p3" }] },
+      { pnj: ["你 说 得|de 很 好 ！ 你 学习 中文 吗 ？", "Tu parles bien ! Tu étudies le chinois ?"], choix: [{ w: "是 ， 我 学习 中文 。", f: "Oui, j'étudie le chinois.", ok: true }, { w: "他 是 中国 人 。", f: "Il est chinois." }, { w: "我 叫 Axel 。", f: "Je m'appelle Axel." }] },
+      { pnj: ["很 高兴 认识 你 ！", "Ravie de te connaître !"], choix: [{ w: "我 也 很 高兴 认识 你 ！", f: "Moi aussi, ravi de te connaître !", ok: true }, { w: "请 说 慢 一点 。", f: "Parle plus lentement, s'il te plaît." }, { w: "我 不 是 中国 人 。", f: "Je ne suis pas chinois." }] }
     ] },
   s2: { titre: "Commander un café", contexte: "Tu entres dans un café. Le serveur te parle.", pnj: "服",
     tours: [
-      { pnj: ["你好 ！ 你 要 喝 什么 ？", "Bonjour ! Qu'est-ce que tu veux boire ?"], choix: [{ ref: "s2p1", ok: true }, { ref: "s1p2" }, { ref: "s2p13" }] },
+      { pnj: ["你好 ！ 几 位 ？", "Bonjour ! Vous êtes combien ?"], choix: [{ w: "一 位 。", f: "Une personne.", ok: true }, { w: "一 杯 茶 。", f: "Un thé." }, { w: "我 是 法国 人 。", f: "Je suis français." }] },
+      { pnj: ["你 要 喝 什么 ？", "Qu'est-ce que tu veux boire ?"], choix: [{ ref: "s2p1", ok: true }, { ref: "s1p2" }, { ref: "s2p13" }] },
       { pnj: ["好 ， 还 要 别的 吗 ？", "D'accord. Autre chose ?"], choix: [{ w: "不 要 ， 谢谢 。", f: "Non, merci.", ok: true }, { ref: "s2p14" }, { ref: "s1p5" }] },
-      { pnj: ["一 杯 咖啡 十 块 。", "Un café, c'est dix yuans."], choix: [{ ref: "s2p11", ok: true }, { ref: "s1p6" }, { ref: "s2p6" }] }
+      { pnj: ["在 这里 喝 还是|hái_shi 打包 ？", "Sur place ou à emporter ?"], choix: [{ w: "打包 ， 谢谢 。", f: "À emporter, merci.", ok: true }, { w: "很 好吃 ！", f: "C'est très bon !" }, { w: "不 要 辣 。", f: "Pas épicé, s'il vous plaît." }] },
+      { pnj: ["一 杯 咖啡 十 块 。", "Un café, c'est dix yuans."], choix: [{ ref: "s2p11", ok: true }, { ref: "s1p6" }, { ref: "s2p6" }] },
+      { pnj: ["可以 。 谢谢 ， 再见 ！", "Oui. Merci, au revoir !"], choix: [{ w: "谢谢 ， 再见 ！", f: "Merci, au revoir !", ok: true }, { w: "我 要 买单 。", f: "Je voudrais l'addition." }, { w: "你 叫 什么 名字 ？", f: "Comment tu t'appelles ?" }] }
     ] },
   s3: { titre: "Au marché", contexte: "Tu flânes devant un stand. La vendeuse t'interpelle.", pnj: "卖",
     tours: [
       { pnj: ["你好 ， 你 想 买 什么 ？", "Bonjour, qu'est-ce que tu veux acheter ?"], choix: [{ ref: "s3p6", ok: true }, { ref: "s2p7" }, { ref: "s1p8" }] },
       { pnj: ["这个 很 好 ， 很 便宜 。", "Celui-ci est bien, et pas cher."], choix: [{ ref: "s3p1", ok: true }, { ref: "s1p13" }, { ref: "s2p13" }] },
-      { pnj: ["三 十 块 。", "Trente yuans."], choix: [{ w: "太 贵 了 ！ 便宜 一点 吧 。", f: "C'est trop cher ! Un peu moins cher ?", ok: true }, { ref: "s1p6" }, { ref: "s2p8" }] }
+      { pnj: ["三 十 块 。", "Trente yuans."], choix: [{ w: "太 贵 了 ！ 便宜 一点 吧 。", f: "C'est trop cher ! Un peu moins cher ?", ok: true }, { ref: "s1p6" }, { ref: "s2p8" }] },
+      { pnj: ["好 吧 ， 二十|èr_shí 块 。", "Bon, d'accord : vingt yuans."], choix: [{ w: "好 ， 我 要 这个 。", f: "D'accord, je prends celui-ci.", ok: true }, { w: "我 不 喝 茶 。", f: "Je ne bois pas de thé." }, { w: "我 学习 中文 。", f: "J'apprends le chinois." }] },
+      { pnj: ["你 用 微信 支付 吗 ？", "Tu paies avec WeChat ?"], choix: [{ w: "我 没有 微信 ， 可以 刷卡 吗 ？", f: "Je n'ai pas WeChat, je peux payer par carte ?", ok: true }, { w: "我 只是 看看 。", f: "Je regarde seulement." }, { w: "我 要 一 杯 茶 。", f: "Je voudrais un thé." }] },
+      { pnj: ["可以 。 要 袋子 吗 ？", "Oui. Tu veux un sac ?"], choix: [{ w: "不 要 ， 谢谢 。", f: "Non, merci.", ok: true }, { w: "很 好吃 ！", f: "C'est très bon !" }, { w: "你 是 哪 国 人 ？", f: "Tu es de quel pays ?" }] }
     ] },
   s4: { titre: "En taxi", contexte: "Tu montes dans un taxi.", pnj: "司",
     tours: [
       { pnj: ["你好 ， 去 哪里 ？", "Bonjour, vous allez où ?"], choix: [{ ref: "s4p2", ok: true }, { ref: "s2p2" }, { ref: "s3p9" }] },
       { pnj: ["好 ， 请 上车 。", "D'accord, montez."], choix: [{ ref: "s4p6", ok: true }, { ref: "s1p13" }, { ref: "s1p4" }] },
-      { pnj: ["四 十 分钟 。", "Quarante minutes."], choix: [{ w: "好 ， 谢谢 。", f: "D'accord, merci.", ok: true }, { ref: "s2p6" }, { ref: "s3p2" }] }
+      { pnj: ["四 十 分钟 。", "Quarante minutes."], choix: [{ w: "好 ， 谢谢 。", f: "D'accord, merci.", ok: true }, { ref: "s2p6" }, { ref: "s3p2" }] },
+      { pnj: ["到 了 ！ 你 在 哪里 下车 ？", "On y est ! Vous descendez où ?"], choix: [{ ref: "s4n7", ok: true }, { w: "我 是 老师 。", f: "Je suis professeur." }, { w: "我 要 一 杯 咖啡 。", f: "Je voudrais un café." }] },
+      { pnj: ["一共 一百|yì_bǎi 块 。", "Ça fait cent yuans en tout."], choix: [{ w: "可以 用 微信 支付 吗 ？", f: "Je peux payer avec WeChat ?", ok: true }, { w: "我 去 北京 。", f: "Je vais à Pékin." }, { w: "很 好吃 ！", f: "C'est très bon !" }] },
+      { pnj: ["可以 。 再见 ！", "Oui. Au revoir !"], choix: [{ w: "谢谢 ， 再见 ！", f: "Merci, au revoir !", ok: true }, { w: "请 上车 。", f: "Montez, s'il vous plaît." }, { w: "多少 钱 ？", f: "C'est combien ?" }] }
     ] },
   s5: { titre: "Perdu en ville", contexte: "Un passant voit que tu cherches ton chemin.", pnj: "人",
     tours: [
       { pnj: ["你好 ， 我 能 帮 你 吗 ？", "Bonjour, je peux t'aider ?"], choix: [{ ref: "s5p8", ok: true }, { ref: "s3p4" }, { ref: "s2p9" }] },
       { pnj: ["你 去 哪里 ？", "Tu vas où ?"], choix: [{ ref: "s4p1", ok: true }, { ref: "s3p8" }, { ref: "s1p12" }] },
       { pnj: ["一直 走 ， 然后 往 右 拐 。", "Va tout droit, puis tourne à droite."], choix: [{ ref: "s5p6", ok: true }, { ref: "s2p5" }, { ref: "s1p3" }] },
-      { pnj: ["不 远 ， 很 近 。", "Pas loin, c'est tout près."], choix: [{ ref: "s1p11", ok: true }, { ref: "s2p8" }, { ref: "s4p9" }] }
+      { pnj: ["不 远 ， 很 近 。", "Pas loin, c'est tout près."], choix: [{ ref: "s1p11", ok: true }, { ref: "s2p8" }, { ref: "s4p9" }] },
+      { pnj: ["你 还 要 去 别的 地方 吗 ？", "Tu dois aller ailleurs aussi ?"], choix: [{ w: "附近 有 银行 吗 ？", f: "Il y a une banque près d'ici ?", ok: true }, { w: "我 要 两 碗 米饭 。", f: "Je voudrais deux bols de riz." }, { w: "我 不 认识 他 。", f: "Je ne le connais pas." }] },
+      { pnj: ["有 ， 在 酒店 前面 。", "Oui, devant l'hôtel."], choix: [{ w: "好 ， 谢谢 ！ 再见 ！", f: "D'accord, merci ! Au revoir !", ok: true }, { w: "请 说 慢 一点 。", f: "Parlez plus lentement, s'il vous plaît." }, { w: "太 贵 了 ！", f: "C'est trop cher !" }] }
     ] },
   s6: { titre: "Fixer un rendez-vous", contexte: "Un ami veut te voir cette semaine.", pnj: "友",
     tours: [
+      { pnj: ["你 今天 忙 吗 ？", "Tu es occupé aujourd'hui ?"], choix: [{ w: "今天 很 忙 。", f: "Aujourd'hui, je suis très occupé.", ok: true }, { w: "我 要 下车 。", f: "Je descends ici." }, { w: "一共 多少 钱 ？", f: "Ça fait combien en tout ?" }] },
       { pnj: ["你 什么 时候 有空 ？", "Quand est-ce que tu es libre ?"], choix: [{ w: "明天 晚上 有空 。", f: "Demain soir, je suis libre.", ok: true }, { ref: "s3p1" }, { ref: "s5p8" }] },
       { pnj: ["我们 几 点 见 ？", "On se voit à quelle heure ?"], choix: [{ ref: "s6p7", ok: true }, { ref: "s5p4" }, { ref: "s2p7" }] },
+      { pnj: ["好 ！ 我们 去 哪里 ？", "Ça marche ! On va où ?"], choix: [{ w: "我们 去 喝 咖啡 吧 。", f: "Allons boire un café.", ok: true }, { w: "我 迷路 了 。", f: "Je suis perdu." }, { w: "我 是 法国 人 。", f: "Je suis français." }] },
       { pnj: ["没问题 ， 明天 见 ！", "Pas de problème, à demain !"], choix: [{ ref: "s6p4", ok: true }, { ref: "s3p2" }, { ref: "s4p13" }] }
     ] },
   s7: { titre: "Premier rendez-vous client", contexte: "Tu rencontres un client sur un salon professionnel.", pnj: "李",
     tours: [
       { pnj: ["您 好 ， 我 是 李|lǐ 经理 。", "Bonjour, je suis M. Li, le directeur."], choix: [{ ref: "s7n17", ok: true }, { ref: "s5p8" }, { ref: "s2p8" }] },
       { pnj: ["你 在 哪 家 公司 工作 ？", "Dans quelle entreprise travailles-tu ?"], choix: [{ ref: "s7p2", ok: true }, { ref: "s4p8" }, { ref: "s6p10" }] },
-      { pnj: ["很 好 ！ 我们 可以 谈 一|yi 谈 。", "Très bien ! On peut en discuter."], choix: [{ ref: "s7p4", ok: true }, { ref: "s8p12" }, { ref: "s4p7" }] }
+      { pnj: ["你们|nǐ_men 的 产品 受欢迎 吗 ？", "Vos produits marchent bien ?"], choix: [{ w: "我们 的 产品 很 受欢迎 。", f: "Nos produits sont très appréciés.", ok: true }, { w: "我 坐 地铁 。", f: "Je prends le métro." }, { w: "我 不 吃 肉 。", f: "Je ne mange pas de viande." }] },
+      { pnj: ["价格 怎么样 ？", "Et les prix ?"], choix: [{ w: "价格 不 贵 。", f: "Les prix ne sont pas élevés.", ok: true }, { w: "他 是 我 的 客户 。", f: "C'est mon client." }, { w: "在 这里 停 。", f: "Arrêtez-vous ici." }] },
+      { pnj: ["很 好 ！ 我们 可以 谈 一|yi 谈 。", "Très bien ! On peut en discuter."], choix: [{ ref: "s7p4", ok: true }, { ref: "s8p12" }, { ref: "s4p7" }] },
+      { pnj: ["我 给 你 发 邮件 。", "Je t'envoie un e-mail."], choix: [{ w: "好 ， 谢谢 您 ！", f: "D'accord, merci à vous !", ok: true }, { w: "我 迷路 了 。", f: "Je suis perdu." }, { w: "多少 钱 ？", f: "C'est combien ?" }] }
     ] },
   s8: { titre: "Pause café entre collègues", contexte: "Un collègue engage la conversation.", pnj: "同",
     tours: [
+      { pnj: ["今天 天气 很 冷 ！", "Il fait très froid aujourd'hui !"], choix: [{ w: "是 ， 太 冷 了 ！", f: "Oui, il fait trop froid !", ok: true }, { w: "我 要 打包 。", f: "C'est à emporter." }, { w: "不客气 。", f: "De rien." }] },
       { pnj: ["你 最近 怎么样 ？", "Comment ça va en ce moment ?"], choix: [{ ref: "s8p12", ok: true }, { ref: "s4p4" }, { ref: "s2p5" }] },
       { pnj: ["周末 你 做 什么 ？", "Tu fais quoi ce week-end ?"], choix: [{ w: "我 和 朋友 看 电影 。", f: "Je vais voir un film avec des amis.", ok: true }, { ref: "s5p5" }, { ref: "s4p2" }] },
-      { pnj: ["我 也 喜欢 看 电影 ！", "Moi aussi, j'aime les films !"], choix: [{ w: "真的 吗 ？ 太 好 了 ！", f: "C'est vrai ? Super !", ok: true }, { ref: "s6p12" }, { ref: "s3p9" }] }
+      { pnj: ["我 也 喜欢 看 电影 ！", "Moi aussi, j'aime les films !"], choix: [{ w: "真的 吗 ？ 太 好 了 ！", f: "C'est vrai ? Super !", ok: true }, { ref: "s6p12" }, { ref: "s3p9" }] },
+      { pnj: ["你 喜欢 什么 电影 ？", "Tu aimes quels films ?"], choix: [{ w: "我 喜欢 中国 电影 。", f: "J'aime les films chinois.", ok: true }, { w: "我 在 北京 。", f: "Je suis à Pékin." }, { w: "我 要 一 碗 米饭 。", f: "Je voudrais un bol de riz." }] },
+      { pnj: ["我们 周末 一起|yì_qǐ 去 看 吧 ！", "Allons-en voir un ensemble ce week-end !"], choix: [{ w: "好 ， 没问题 ！", f: "D'accord, pas de problème !", ok: true }, { w: "对不起 ， 我 迟到 了 。", f: "Désolé, je suis en retard." }, { w: "我 听 音乐 。", f: "J'écoute de la musique." }] }
     ] }
 };
 
